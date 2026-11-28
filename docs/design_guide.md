@@ -236,6 +236,16 @@ The plain `/update` fallback page in `web_server.cpp` is deliberately unstyled (
   are in the Machine card's key/value list ("Thermocouple"). Settings → Temperatures has a
   muted note explaining the offset; the offset input has no `inputmode` because the iOS
   decimal keypad has no minus sign and the offset can be negative.
+- **Live PID terms (Settings → Boiler PID / Pressure PID):** under each gain input a
+  secondary-text, tabular-figure line shows that term's contribution ("P: 12.3 %"), and under
+  the row of gains a total line ("Output: 42.0 % (FF 5.0 + P 30.0 + I 5.0 + D 2.0)"). The
+  output is clamped to 0–100 %, so it can differ from the sum. Feed-forward fields sit in
+  their own row under the gains (Boiler: Brew FF / Steam FF side by side; Pressure: one
+  full-width "FF (% per bar of target)"), each with an "FF:" readout. Only the heater FF for
+  the current mode is live; the other reads "–". While a PID isn't running (pressure
+  outside `BREWING`; heater in a fault, update, output test or with no valid temperature) every
+  value reads "–". Readouts sit outside the `<label>` so they aren't read as part of the input's
+  name. Plain text color, no status colors: they are diagnostics.
 - **Device status performance rows:** "CPU load (est.)" (per core, from idle-time counting),
   "Control tick" (average and worst execution time over the last second) and "Control tick
   worst" (since boot, against the 50 ms period). Plain key/value rows in the text color,
@@ -273,6 +283,8 @@ Add any new symbol the UI needs to `--unicodes`, or it falls back to the system 
 
 | Date | Change |
 | --- | --- |
+| 2026-11-28 | Settings → Boiler PID / Pressure PID: feed-forward fields in a row under the gains (Brew FF / Steam FF; pump FF % per bar) with live "FF:" readouts; Output line gains an FF term; muted card notes explain FF. No new tokens. |
+| 2026-11-28 | Settings → Boiler PID / Pressure PID: live P / I / D contribution under each gain and an "Output" total line under the gains; dashes while the PID isn't running. No new tokens. |
 | 2026-11-27 | Settings → Temperatures gains a full-width "Ready band (±°C)" field with a muted note under it (when the Coffee / Steam lights and the dashboard "Ready" state come on). No new tokens. |
 | 2026-11-24 | Output test page (`test.html`): output rows with Off/On segmented controls and live state, pump duty field, inputs list, banners. `TEST` state chip uses the Paused (warning outline) style. Footer links use the accent. No new tokens. |
 | 2026-11-23 | Device status card: CPU load per core (estimated, shown as "Core 0: 12 % · Core 1: 4 %") and control tick timing rows. No new tokens. |

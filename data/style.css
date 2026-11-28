@@ -248,6 +248,11 @@ li.open .pnotes { display: block; }
 /* ---- settings form ---- */
 .field { display: grid; gap: 4px; }
 .field span { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+/* Settings: live PID terms under each gain, total under the row */
+.pidterm, .pidout { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.pidterm { display: block; margin-top: 4px; }
+.pidout { margin: 8px 0 0; }
+.ffrow { margin-top: 12px; }   /* feed-forward row under the gains */
 .row2, .row3 { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 input:disabled { opacity: .4; }

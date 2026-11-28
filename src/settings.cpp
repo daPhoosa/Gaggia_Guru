@@ -11,7 +11,7 @@
 
 namespace {
 
-constexpr uint16_t kVersion = 6;  // bump when MachineSettings layout changes
+constexpr uint16_t kVersion = 7;  // bump when MachineSettings layout changes
 
 struct Stored {
   uint16_t version;
@@ -20,7 +20,8 @@ struct Stored {
 
 // Older layouts: the first N floats of MachineSettings (fields are only ever
 // appended). v1 = 9 (no graphWindowS), v2 = 10 (no graph °C axis),
-// v3 = 12 (no graph bar axis), v4 = 14 (no brewTempOffsetC), v5 = 15 (no readyBandC).
+// v3 = 12 (no graph bar axis), v4 = 14 (no brewTempOffsetC), v5 = 15 (no readyBandC),
+// v6 = 16 (no feed-forward).
 template <size_t N>
 struct StoredOld {
   uint16_t version;
@@ -31,6 +32,7 @@ using StoredV2 = StoredOld<10>;
 using StoredV3 = StoredOld<12>;
 using StoredV4 = StoredOld<14>;
 using StoredV5 = StoredOld<15>;
+using StoredV6 = StoredOld<16>;
 static_assert(offsetof(MachineSettings, graphWindowS) == sizeof(StoredV1::f),
               "v1 migration assumes new fields were appended");
 static_assert(offsetof(MachineSettings, graphTempMinC) == sizeof(StoredV2::f),
@@ -41,6 +43,8 @@ static_assert(offsetof(MachineSettings, brewTempOffsetC) == sizeof(StoredV4::f),
               "v4 migration assumes new fields were appended");
 static_assert(offsetof(MachineSettings, readyBandC) == sizeof(StoredV5::f),
               "v5 migration assumes new fields were appended");
+static_assert(offsetof(MachineSettings, tempFfBrewPct) == sizeof(StoredV6::f),
+              "v6 migration assumes new fields were appended");
 
 // Load an older layout into st (new fields get their defaults). False if the
 // blob isn't that version.
@@ -90,6 +94,9 @@ void begin() {
   int migratedFrom = 0;
   if (len == sizeof(st)) {
     n = p.getBytes("settings", &st, sizeof(st));
+  } else if (len == sizeof(StoredV6) && loadOld<16>(p, 6, st)) {
+    n = sizeof(st);
+    migratedFrom = 6;
   } else if (len == sizeof(StoredV5) && loadOld<15>(p, 5, st)) {
     n = sizeof(st);
     migratedFrom = 5;

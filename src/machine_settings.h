@@ -13,5 +13,8 @@ struct MachineSettings {
   float graphPressMinBar, graphPressMaxBar;  // dashboard graph bar axis (display only)
   float brewTempOffsetC;  // thermocouple minus portafilter water temp (coffee mode only)
   float readyBandC;  // coffee / steam light: on once within +/- this of the setpoint, off below setpoint - this
+  float tempFfBrewPct;     // heater feed-forward in coffee mode (%)
+  float tempFfSteamPct;    // heater feed-forward in steam / hot water (%)
+  float pressFfPctPerBar;  // pump feed-forward while brewing (% per bar of target)
   // New fields go at the END (settings.cpp migrates older saved layouts).
 };

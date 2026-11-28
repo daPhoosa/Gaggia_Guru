@@ -23,6 +23,41 @@ void test_output_clamped_to_limits() {
   TEST_ASSERT_EQUAL_FLOAT(0.0f, p.update(100, 150, 0.1f));   // -500 -> 0
 }
 
+void test_terms_reported() {
+  Pid p = make(2, 1, 4);
+  p.update(100, 90, 1.0f);                       // P 20, I 10, D 0 (first update)
+  const float out = p.update(100, 92, 1.0f);     // P 16, I 18, D -4 * 2 / 1 = -8
+  TEST_ASSERT_FLOAT_WITHIN(1e-4, 16.0f, p.p());
+  TEST_ASSERT_FLOAT_WITHIN(1e-4, 18.0f, p.i());
+  TEST_ASSERT_FLOAT_WITHIN(1e-4, -8.0f, p.d());
+  TEST_ASSERT_FLOAT_WITHIN(1e-4, 26.0f, out);
+  TEST_ASSERT_EQUAL_FLOAT(out, p.output());
+  p.reset();
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, p.p());
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, p.i());
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, p.d());
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, p.output());
+}
+
+void test_feed_forward_added_and_clamped() {
+  Pid p = make(2, 0, 0);
+  TEST_ASSERT_FLOAT_WITHIN(1e-4, 35.0f, p.update(100, 90, 0.1f, 15));  // 15 + 2 * 10
+  TEST_ASSERT_FLOAT_WITHIN(1e-4, 15.0f, p.ff());
+  TEST_ASSERT_EQUAL_FLOAT(100.0f, p.update(100, 90, 0.1f, 95));         // clamped
+}
+
+void test_feed_forward_limits_integral() {
+  // With FF covering most of the output, the integral can't push past the limit...
+  Pid p = make(0, 1, 0);
+  for (int i = 0; i < 1000; ++i) p.update(100, 0, 1.0f, 80);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3, 20.0f, p.i());
+  // ...and it can go negative to take back a too-large FF.
+  Pid q = make(0, 1, 0);
+  for (int i = 0; i < 1000; ++i) q.update(100, 200, 1.0f, 30);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3, -30.0f, q.i());
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, q.output());
+}
+
 void test_integral_accumulates() {
   Pid p = make(0, 1, 0);
   float out = 0;
@@ -76,6 +111,9 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_proportional_only);
   RUN_TEST(test_output_clamped_to_limits);
+  RUN_TEST(test_terms_reported);
+  RUN_TEST(test_feed_forward_added_and_clamped);
+  RUN_TEST(test_feed_forward_limits_integral);
   RUN_TEST(test_integral_accumulates);
   RUN_TEST(test_anti_windup_recovers_quickly);
   RUN_TEST(test_derivative_on_measurement_no_setpoint_kick);

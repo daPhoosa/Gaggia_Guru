@@ -29,6 +29,12 @@ struct TestCommand {
 
 const char *stateName(State s);
 
+// One PID's terms from its last update, for the Settings page (% of output).
+struct PidTerms {
+  bool active;            // the PID is driving its output now (else the terms are stale)
+  float ff, p, i, d, output;  // output is clamped to 0-100 %, so it can differ from ff + p + i + d
+};
+
 struct Status {
   State state;
   bool tempValid;
@@ -45,6 +51,8 @@ struct Status {
   float pressureSupplyV;    // measured sensor supply (ADS1115 AIN1), 0 if not measured
   float heaterDuty;         // 0-100 %
   uint8_t pumpPower;        // 0-100 %
+  PidTerms tempPid;         // heater PID: active in normal control with a valid temperature
+  PidTerms pressPid;        // pump pressure PID: active while BREWING
   bool heaterOn, valveOn, coffeeLight, steamLight;
   bool coffeeSwitch, steamSwitch;  // debounced
   bool waitSwitchCycle;     // Coffee switch is on but ignored until cycled off/on

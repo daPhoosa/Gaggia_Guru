@@ -28,6 +28,9 @@ const Field kFields[] = {
     {"graphPressMaxBar", offsetof(MachineSettings, graphPressMaxBar), LIMIT_GRAPH_PRESS_MIN, LIMIT_GRAPH_PRESS_MAX},
     {"brewTempOffsetC", offsetof(MachineSettings, brewTempOffsetC), LIMIT_BREW_TEMP_OFFSET_MIN, LIMIT_BREW_TEMP_OFFSET_MAX},
     {"readyBandC", offsetof(MachineSettings, readyBandC), LIMIT_READY_BAND_MIN, LIMIT_READY_BAND_MAX},
+    {"tempFfBrewPct", offsetof(MachineSettings, tempFfBrewPct), 0, LIMIT_TEMP_FF_MAX},
+    {"tempFfSteamPct", offsetof(MachineSettings, tempFfSteamPct), 0, LIMIT_TEMP_FF_MAX},
+    {"pressFfPctPerBar", offsetof(MachineSettings, pressFfPctPerBar), 0, LIMIT_PRESS_FF_MAX},
 };
 constexpr size_t kCount = sizeof(kFields) / sizeof(kFields[0]);
 static_assert(kCount * sizeof(float) == sizeof(MachineSettings),
@@ -77,6 +80,9 @@ MachineSettings defaults() {
   s.graphPressMaxBar = DEFAULT_GRAPH_PRESS_MAX_BAR;
   s.brewTempOffsetC = DEFAULT_BREW_TEMP_OFFSET_C;
   s.readyBandC = DEFAULT_READY_BAND_C;
+  s.tempFfBrewPct = DEFAULT_TEMP_FF_BREW_PCT;
+  s.tempFfSteamPct = DEFAULT_TEMP_FF_STEAM_PCT;
+  s.pressFfPctPerBar = DEFAULT_PRESS_FF_PCT_PER_BAR;
   return s;
 }
 

@@ -106,7 +106,7 @@ Bump `-DFW_VERSION` in `platformio.ini` to see the new version on the dashboard.
 |--------|--------------------------------|--------|--------------------------------------|
 | GET    | `/api/status`                  | –      | Device status JSON (incl. CPU load estimate, control tick timing) |
 | WS     | `/ws`                          | –      | Status JSON pushed every 2 s         |
-| GET    | `/api/machine`                 | –      | Machine state, temperature, pressure, outputs, fault |
+| GET    | `/api/machine`                 | –      | Machine state, temperature, pressure, outputs, fault; `tempPid` / `pressPid` terms (`ff`, `p`, `i`, `d`, `out` in %, null while that PID isn't running) |
 | WS     | `/ws` (`"type":"machine"`)     | –      | Machine JSON pushed every 0.5 s      |
 | GET    | `/api/settings`                | –      | Settings values, defaults and limits |
 | POST   | `/api/settings` (any of the setting keys) | admin | Validate, apply and save settings |
@@ -183,6 +183,11 @@ Each active line must be:
   Steam and hot water ignore the offset. Safety checks always use the thermocouple; the
   dashboard's Thermocouple row shows the raw reading and target.
 
+- **Feed-forward** (Settings, all default 0 = off): a heater power added to the boiler PID
+  for its steady heat loss, **Brew FF** in coffee mode and **Steam FF** in steam / hot water
+  (0–100 %), and a pump power added while brewing of **FF % per bar** × the pressure target
+  (0–20 %/bar). The anti-windup clamp counts the feed-forward, so the integral only makes up
+  the difference (and can go negative if the FF is too high).
 - **Lights:** the active mode's light comes on once the temperature is within ± the **Ready
   band** of its target, then stays on (overshoot included) until it drops more than the band
   below the target (setting, default 3 °C, range 0.5 to 10 °C; one band for both lights).

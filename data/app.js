@@ -117,7 +117,7 @@ const renderPage = {
 // ---------- machine (live, pushed every 0.5 s) ----------
 const STATE_LABEL = { IDLE: 'Idle', BREWING: 'Brewing', STEAM: 'Steam', HOT_WATER: 'Hot water',
                       FAULT: 'Fault', INHIBITED: 'Paused', TEST: 'Test' };
-let onMachine = null;   // per-page machine handler (output test page)
+let onMachine = null;   // per-page machine handler (output test page, Settings PID terms)
 function renderMachine(m) {
   onMachine?.(m);
   if (page !== 'home') return;
@@ -290,7 +290,7 @@ const graph = (() => {
 let pollTimer;
 const pollOnce = () => {
   fetch('/api/status').then((r) => r.json()).then(render).catch(() => {});
-  if (page === 'home' || page === 'test') fetch('/api/machine').then((r) => r.json()).then(renderMachine).catch(() => {});
+  if (page === 'home' || page === 'test' || page === 'settings') fetch('/api/machine').then((r) => r.json()).then(renderMachine).catch(() => {});
 };
 function connectWs() {
   const ws = new WebSocket(`ws://${location.host}/ws`);
@@ -645,6 +645,23 @@ if (page === 'settings') {
     if (!armed(e.target)) return;
     try { fill(await post('/api/settings/reset')); toast('Defaults restored'); }
     catch (err) { toast('Error: ' + err.message); }
+  };
+
+  // Live PID terms (% of output) under each gain; dashes while that PID isn't running.
+  const f1 = (v) => (+v).toFixed(1);
+  // Heater FF: only the one for the current mode is live (Steam FF in steam / hot water).
+  onMachine = (m) => {
+    const steam = m.state === 'STEAM' || m.state === 'HOT_WATER';
+    for (const el of document.querySelectorAll('.pidterm')) {
+      const mode = el.dataset.mode;
+      const t = (!mode || (mode === 'steam') === steam) ? m[el.dataset.pid] : null;
+      el.textContent = `${el.dataset.term.toUpperCase()}: ${t ? f1(t[el.dataset.term]) + ' %' : '–'}`;
+    }
+    for (const el of document.querySelectorAll('.pidout')) {
+      const t = m[el.dataset.pid];
+      el.textContent = t ? `Output: ${f1(t.out)} % (FF ${f1(t.ff)} + P ${f1(t.p)} + I ${f1(t.i)} + D ${f1(t.d)})`
+                         : 'Output: –';
+    }
   };
 
   const seg = $('#themeSeg');

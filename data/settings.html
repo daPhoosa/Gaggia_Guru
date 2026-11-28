@@ -38,22 +38,56 @@
 
       <section class="card">
         <h2>Boiler PID</h2>
-        <p class="muted">Output is heater power 0–100 %.</p>
+        <p class="muted">Output is heater power 0–100 %. Feed-forward (FF) is a fixed heater power added to the PID for the boiler's steady heat loss: Brew FF in coffee mode, Steam FF in steam and hot water. Live terms show under each value while the PID is running.</p>
         <div class="row3">
-          <label class="field"><span>Kp</span><input type="number" name="tempKp" step="any" inputmode="decimal" required></label>
-          <label class="field"><span>Ki</span><input type="number" name="tempKi" step="any" inputmode="decimal" required></label>
-          <label class="field"><span>Kd</span><input type="number" name="tempKd" step="any" inputmode="decimal" required></label>
+          <div>
+            <label class="field"><span>Kp</span><input type="number" name="tempKp" step="any" inputmode="decimal" required></label>
+            <small class="pidterm" data-pid="tempPid" data-term="p">P: –</small>
+          </div>
+          <div>
+            <label class="field"><span>Ki</span><input type="number" name="tempKi" step="any" inputmode="decimal" required></label>
+            <small class="pidterm" data-pid="tempPid" data-term="i">I: –</small>
+          </div>
+          <div>
+            <label class="field"><span>Kd</span><input type="number" name="tempKd" step="any" inputmode="decimal" required></label>
+            <small class="pidterm" data-pid="tempPid" data-term="d">D: –</small>
+          </div>
         </div>
+        <div class="row2 ffrow">
+          <div>
+            <label class="field"><span>Brew FF (%)</span><input type="number" name="tempFfBrewPct" step="0.5" inputmode="decimal" required></label>
+            <small class="pidterm" data-pid="tempPid" data-term="ff" data-mode="brew">FF: –</small>
+          </div>
+          <div>
+            <label class="field"><span>Steam FF (%)</span><input type="number" name="tempFfSteamPct" step="0.5" inputmode="decimal" required></label>
+            <small class="pidterm" data-pid="tempPid" data-term="ff" data-mode="steam">FF: –</small>
+          </div>
+        </div>
+        <p class="pidout" data-pid="tempPid">Output: –</p>
       </section>
 
       <section class="card">
         <h2>Pressure PID</h2>
-        <p class="muted">Output is pump power 0–100 %.</p>
+        <p class="muted">Output is pump power 0–100 %. Feed-forward (FF) adds pump power in proportion to the pressure target. Live terms show under each value while brewing.</p>
         <div class="row3">
-          <label class="field"><span>Kp</span><input type="number" name="pressKp" step="any" inputmode="decimal" required></label>
-          <label class="field"><span>Ki</span><input type="number" name="pressKi" step="any" inputmode="decimal" required></label>
-          <label class="field"><span>Kd</span><input type="number" name="pressKd" step="any" inputmode="decimal" required></label>
+          <div>
+            <label class="field"><span>Kp</span><input type="number" name="pressKp" step="any" inputmode="decimal" required></label>
+            <small class="pidterm" data-pid="pressPid" data-term="p">P: –</small>
+          </div>
+          <div>
+            <label class="field"><span>Ki</span><input type="number" name="pressKi" step="any" inputmode="decimal" required></label>
+            <small class="pidterm" data-pid="pressPid" data-term="i">I: –</small>
+          </div>
+          <div>
+            <label class="field"><span>Kd</span><input type="number" name="pressKd" step="any" inputmode="decimal" required></label>
+            <small class="pidterm" data-pid="pressPid" data-term="d">D: –</small>
+          </div>
         </div>
+        <div class="ffrow">
+          <label class="field"><span>FF (% per bar of target)</span><input type="number" name="pressFfPctPerBar" step="0.5" inputmode="decimal" required></label>
+          <small class="pidterm" data-pid="pressPid" data-term="ff">FF: –</small>
+        </div>
+        <p class="pidout" data-pid="pressPid">Output: –</p>
       </section>
 
       <section class="card">

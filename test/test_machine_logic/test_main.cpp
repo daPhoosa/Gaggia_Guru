@@ -239,6 +239,71 @@ void test_heater_off_above_setpoint() {
   TEST_ASSERT_FALSE(s.out.heater);
 }
 
+void test_pid_terms_published() {
+  Sim s;
+  s.cfg.tempKp = 10;
+  s.cfg.tempKi = 0;
+  s.cfg.tempKd = 0;
+  s.tempC = kCoffeeBoilerC - 5;
+  s.begin();
+  s.run(HEATER_WINDOW_MS);
+  ASSERT_STATE(State::Idle, s);
+  TEST_ASSERT_TRUE(s.st().tempPid.active);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 50.0f, s.st().tempPid.p);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, s.st().heaterDuty, s.st().tempPid.output);
+  TEST_ASSERT_FALSE(s.st().pressPid.active);  // pressure PID only while brewing
+  s.setCoffee(true);
+  s.step();
+  ASSERT_STATE(State::Brewing, s);
+  TEST_ASSERT_TRUE(s.st().pressPid.active);
+  TEST_ASSERT_TRUE(s.st().pressPid.p > 0);  // pressure 0, below target
+  s.setCoffee(false);
+  s.step();
+  TEST_ASSERT_FALSE(s.st().pressPid.active);
+  s.tempC = SAFETY_MAX_TEMP_C + 1;  // fault: heater PID stops
+  s.run(TC_READ_PERIOD_MS);
+  ASSERT_STATE(State::Fault, s);
+  TEST_ASSERT_FALSE(s.st().tempPid.active);
+}
+
+void test_heater_feed_forward_per_mode() {
+  Sim s;
+  s.cfg.tempKp = 10;
+  s.cfg.tempKi = 0;
+  s.cfg.tempKd = 0;
+  s.cfg.tempFfBrewPct = 5;
+  s.cfg.tempFfSteamPct = 20;
+  s.tempC = kCoffeeBoilerC - 2;  // coffee: 5 + 10 * 2 = 25 %
+  s.begin();
+  s.run(HEATER_WINDOW_MS);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 5.0f, s.st().tempPid.ff);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 25.0f, s.st().heaterDuty);
+  s.tempC = DEFAULT_STEAM_TEMP_C - 1;  // steam: 20 + 10 * 1 = 30 %
+  s.setSteam(true);
+  s.run(3000);  // let the filtered temp settle
+  ASSERT_STATE(State::Steam, s);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 20.0f, s.st().tempPid.ff);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 20.0f + s.st().tempPid.p, s.st().heaterDuty);  // FF + P, no I / D
+  TEST_ASSERT_TRUE(s.st().tempPid.p > 0 && s.st().tempPid.p < 20);
+}
+
+void test_pump_feed_forward_scales_with_target() {
+  Sim s;
+  s.cfg.pressKp = 0;
+  s.cfg.pressKi = 0;
+  s.cfg.pressKd = 0;
+  s.cfg.pressFfPctPerBar = 5;
+  s.cfg.brewPressureBar = 9;  // 5 %/bar x 9 bar = 45 %
+  s.tempC = kCoffeeBoilerC;
+  s.begin();
+  s.step();
+  s.setCoffee(true);
+  s.step();
+  ASSERT_STATE(State::Brewing, s);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 45.0f, s.st().pressPid.ff);
+  TEST_ASSERT_EQUAL_UINT8(45, s.out.pump);
+}
+
 void test_heater_time_proportioning() {
   Sim s;
   s.cfg.tempKp = 10;  // 10 %/C, no I/D: 5 C below setpoint -> 50 %
@@ -914,6 +979,9 @@ int main() {
   RUN_TEST(test_temp_filter_follows_step);
   RUN_TEST(test_over_temp_trips_on_raw_reading);
   RUN_TEST(test_heater_off_above_setpoint);
+  RUN_TEST(test_pid_terms_published);
+  RUN_TEST(test_heater_feed_forward_per_mode);
+  RUN_TEST(test_pump_feed_forward_scales_with_target);
   RUN_TEST(test_heater_time_proportioning);
   RUN_TEST(test_brew_offset_in_coffee_mode);
   RUN_TEST(test_brew_offset_ready_light_uses_offset_target);

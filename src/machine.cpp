@@ -255,6 +255,21 @@ String json() {
   doc["pumpTimedOut"] = s.pumpTimedOut;
   doc["shotMs"] = s.shotMs;
   doc["mainsHz"] = serialized(String(s.mainsHz, 1));
+  // PID terms (% of output) for the Settings page; null while that PID isn't running.
+  auto pid = [&doc](const char *key, const PidTerms &t) {
+    if (!t.active) {
+      doc[key] = nullptr;
+      return;
+    }
+    JsonObject o = doc[key].to<JsonObject>();
+    o["ff"] = serialized(String(t.ff, 1));
+    o["p"] = serialized(String(t.p, 1));
+    o["i"] = serialized(String(t.i, 1));
+    o["d"] = serialized(String(t.d, 1));
+    o["out"] = serialized(String(t.output, 1));
+  };
+  pid("tempPid", s.tempPid);
+  pid("pressPid", s.pressPid);
   if (s.state == State::Test) {
     doc["testPumpTimedOut"] = s.testPumpTimedOut;
     doc["testHeaterCapped"] = s.testHeaterCapped;

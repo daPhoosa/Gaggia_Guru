@@ -286,7 +286,8 @@ Outputs Logic::tick(const Inputs &in, const MachineSettings &cfg) {
     if (!st_.tempValid) {
       st_.heaterDuty = 0;
     } else if (newTemp) {
-      st_.heaterDuty = tempPid_.update(st_.pidTargetC, st_.tempC, tempDt > 0 ? tempDt : TC_READ_PERIOD_MS / 1000.0f);
+      st_.heaterDuty = tempPid_.update(st_.pidTargetC, st_.tempC, tempDt > 0 ? tempDt : TC_READ_PERIOD_MS / 1000.0f,
+                                       isSteamState(st_.state) ? cfg.tempFfSteamPct : cfg.tempFfBrewPct);
     }
     if (now - heaterWindowStart_ >= HEATER_WINDOW_MS) heaterWindowStart_ = now;
     st_.heaterOn = (now - heaterWindowStart_) < static_cast<uint32_t>(st_.heaterDuty * (HEATER_WINDOW_MS / 100.0f));
@@ -294,7 +295,8 @@ Outputs Logic::tick(const Inputs &in, const MachineSettings &cfg) {
     // Pump and valve.
     if (st_.state == State::Brewing) {
       pressPid_.setGains(cfg.pressKp, cfg.pressKi, cfg.pressKd);
-      st_.pumpPower = static_cast<uint8_t>(lroundf(pressPid_.update(cfg.brewPressureBar, st_.pressureBar, dtTick)));
+      st_.pumpPower = static_cast<uint8_t>(lroundf(pressPid_.update(cfg.brewPressureBar, st_.pressureBar, dtTick,
+                                                                       cfg.pressFfPctPerBar * cfg.brewPressureBar)));
     } else {
       st_.pumpPower = st_.state == State::HotWater ? 100 : 0;
     }
@@ -317,6 +319,11 @@ Outputs Logic::tick(const Inputs &in, const MachineSettings &cfg) {
     st_.coffeeLight = ready && !isSteamState(st_.state);
     st_.steamLight = ready && isSteamState(st_.state);
   }
+
+  const bool normal = st_.state != State::Fault && st_.state != State::Inhibited && st_.state != State::Test;
+  st_.tempPid = {normal && st_.tempValid, tempPid_.ff(), tempPid_.p(), tempPid_.i(), tempPid_.d(), tempPid_.output()};
+  st_.pressPid = {normal && st_.state == State::Brewing, pressPid_.ff(), pressPid_.p(), pressPid_.i(), pressPid_.d(),
+                  pressPid_.output()};
 
   return Outputs{st_.heaterOn, st_.valveOn, st_.pumpPower, st_.coffeeLight, st_.steamLight};
 }

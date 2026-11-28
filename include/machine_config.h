@@ -31,6 +31,12 @@
 #define DEFAULT_PRESS_KP          10.0f    // % per bar
 #define DEFAULT_PRESS_KI           8.0f    // % per bar*s
 #define DEFAULT_PRESS_KD           0.0f    // % per bar/s
+// Feed-forward, added to the PID output (0 = off). Heater: fixed duty for the
+// boiler's steady heat loss, one for coffee mode, one for steam / hot water.
+// Pump: % per bar of pressure target while brewing.
+#define DEFAULT_TEMP_FF_BREW_PCT   0.0f    // %
+#define DEFAULT_TEMP_FF_STEAM_PCT  0.0f    // %
+#define DEFAULT_PRESS_FF_PCT_PER_BAR 0.0f  // % per bar
 
 // Dashboard graph time window (seconds of history shown).
 #define DEFAULT_GRAPH_WINDOW_S     60.0f
@@ -52,6 +58,8 @@
 #define LIMIT_STEAM_TEMP_MAX      150.0f   // keep well below SAFETY_MAX_TEMP_C
 #define LIMIT_PRESSURE_MIN          1.0f
 #define LIMIT_PRESSURE_MAX         11.0f
+#define LIMIT_TEMP_FF_MAX        100.0f   // %
+#define LIMIT_PRESS_FF_MAX        20.0f    // % per bar (x 11 bar max target)
 #define LIMIT_GAIN_MAX           1000.0f
 #define LIMIT_GRAPH_WINDOW_MIN     10.0f
 #define LIMIT_GRAPH_WINDOW_MAX    600.0f
