@@ -48,7 +48,8 @@ src/io_status.*       read-only pin sampling for /api/io
 src/cpu_load.*        per-core CPU load estimate (idle-task loop counting) for the Device status card
 test/                 PC unit tests (pio test -e native), see test/README.md
 data/                 web UI → LittleFS: index.html (dashboard), settings.html, wifi.html, test.html,
-                      update.html, io.html, shared style.css + app.js, fonts/Inter.woff2
+                      update.html, io.html, shared style.css + app.js, fonts/Inter.woff2,
+                      favicon.svg + icon-180.png (tab / home-screen icon)
                       (styled per docs/design_guide.md)
 ```
 
