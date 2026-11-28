@@ -232,9 +232,9 @@ current for an SSR to switch them reliably. All four use the same on-board drive
   (`TC_SPI_CLOCK_HZ`, chip max 5 MHz), so a 32-bit read takes about 32 µs. CS is driven by
   hand on GPIO 5. It reads every 200 ms; the chip converts in about 100 ms.
 - **Software filtering:** each good reading first goes through a running median
-  (`TEMP_MEDIAN_WINDOW` = 5 samples, odd, 1 = off). It removes spikes up to 2 samples
-  long and delays a real step by about 2 samples (0.4 s). Then it goes through an EMA low-pass
-  (`TEMP_EMA_ALPHA` = 0.3 per sample, about a 0.56 s time constant). The filtered value
+  (`TEMP_MEDIAN_WINDOW` = 7 samples, odd, 1 = off). It removes spikes up to 3 samples
+  long and delays a real step by about 3 samples (0.6 s). Then it goes through an EMA low-pass
+  (`TEMP_EMA_ALPHA` = 0.1 per sample, about a 1.9 s time constant). The filtered value
   feeds the PID, the dashboard and the heating check. It matters most for the PID's
   derivative term: with Kd = 30, a single 0.25 °C count of noise would otherwise kick the
   heater by about 37 % for one cycle. The 155 °C over-temperature trip uses the raw reading,
@@ -303,7 +303,7 @@ L ── SSR (GPIO 26) ── 165 °C manual-reset high-limit thermostat ── 
   unpowered) or above 4.75 V as invalid. Invalid for 500 ms while brewing latches a fault;
   in other states the reading is shown but not used.
 - **Sampling:** only the control task uses the I²C bus. Every 50 ms it takes one ADS1115
-  conversion, smooths the divider voltage (median of the last `PRESS_MEDIAN_WINDOW` = 5 ticks, which removes spikes up to 2 ticks long and adds about 0.1 s delay, then an EMA, `PRESS_EMA_ALPHA` = 0.3 per 50 ms tick, about a 0.14 s time constant) and converts it to bar. The
+  conversion, smooths the divider voltage (median of the last `PRESS_MEDIAN_WINDOW` = 7 ticks, which removes spikes up to 3 ticks long and adds about 0.15 s delay, then an EMA, `PRESS_EMA_ALPHA` = 0.1 per 50 ms tick, about a 0.47 s time constant) and converts it to bar. The
   pressure PID and the dashboard both use that one smoothed value.
 - **IO Status page:** all four ADS1115 inputs are listed under "ADS1115 analog inputs",
   from the control task's latest conversions (the page never uses the I²C bus). AIN0 shows

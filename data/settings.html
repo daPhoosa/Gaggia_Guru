@@ -36,7 +36,18 @@
 
       <section class="card">
         <h2>Brew pressure</h2>
+        <p class="muted">Used by the Flat profile on the dashboard.</p>
         <label class="field"><span>Target (bar)</span><input type="number" name="brewPressureBar" step="0.1" inputmode="decimal" required></label>
+      </section>
+
+      <section class="card">
+        <h2>Pressure profiles</h2>
+        <p class="muted">Edit the three profiles you can pick on the dashboard. Each is a list of pressure steps.</p>
+        <div class="stack" id="profBtns">
+          <button type="button" data-id="1">Profile 1</button>
+          <button type="button" data-id="2">Profile 2</button>
+          <button type="button" data-id="3">Profile 3</button>
+        </div>
       </section>
 
       <section class="card">
@@ -104,6 +115,8 @@
           <label class="field"><span>Pressure axis min (bar)</span><input type="number" name="graphPressMinBar" step="0.5" inputmode="decimal" required></label>
           <label class="field"><span>Pressure axis max (bar)</span><input type="number" name="graphPressMaxBar" step="0.5" inputmode="decimal" required></label>
         </div>
+        <label class="check"><input type="checkbox" name="graphPressAlways"> Always Show Pressure in Graph</label>
+        <p class="muted">When off, the pressure line only shows while brewing, together with the target line.</p>
       </section>
 
       <button type="submit" class="primary">Save</button>
@@ -121,7 +134,7 @@
 
     <section class="card">
       <h2>Factory defaults</h2>
-      <p class="muted">Restores every value on this page to its default. Takes effect immediately.</p>
+      <p class="muted">Restores every value on this page to its default. Takes effect immediately. Pressure profiles are kept.</p>
       <button id="resetBtn" class="danger">Reset to defaults</button>
     </section>
   </main>

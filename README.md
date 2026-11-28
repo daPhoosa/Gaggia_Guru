@@ -40,6 +40,8 @@ src/sensor_math.*     MAX31855 frame decoding, voltage -> bar (hardware-free, un
 src/pump.*            RobotDyn dimmer: zero-cross ISR, full-cycle pulse-skip modulation
 src/settings.*        user settings (setpoints, PID gains) in NVS
 src/settings_schema.* settings field table, defaults, range checks (hardware-free, unit-tested)
+src/pressure_profile.* pressure profiles: data, validation, step runner (hardware-free, unit-tested)
+src/profiles_store.*  pressure profiles in NVS + JSON for the web API
 src/pid.h             PID controller
 src/wifi_manager.*    STA connect, fallback AP, captive DNS, scan, NVS creds
 src/ota.*             ArduinoOTA
@@ -48,7 +50,7 @@ src/io_status.*       read-only pin sampling for /api/io
 src/cpu_load.*        per-core CPU load estimate (idle-task loop counting) for the Device status card
 test/                 PC unit tests (pio test -e native), see test/README.md
 data/                 web UI → LittleFS: index.html (dashboard), settings.html, wifi.html, test.html,
-                      update.html, io.html, shared style.css + app.js, fonts/Inter.woff2,
+                      update.html, io.html, profile.html (profile editor), shared style.css + app.js, fonts/Inter.woff2,
                       favicon.svg + icon-180.png (tab / home-screen icon)
                       (styled per docs/design_guide.md)
 ```
@@ -112,6 +114,8 @@ Bump `-DFW_VERSION` in `platformio.ini` to see the new version on the dashboard.
 | GET    | `/api/settings`                | –      | Settings values, defaults and limits |
 | POST   | `/api/settings` (any of the setting keys) | admin | Validate, apply and save settings |
 | POST   | `/api/settings/reset`          | admin  | Restore default settings             |
+| GET    | `/api/profiles`                | –      | Pressure profiles (names, steps), selected one, limits, Flat pressure |
+| POST   | `/api/profiles` `action=select&selected=0..3` / `save&id=1..3&profile=<json>` / `reset&id=1..3` | admin | Pick (refused while brewing), save or reset a pressure profile |
 | GET    | `/api/io`                      | –      | Pin names/types (from io_pins.h) + live state |
 | GET    | `/test.html` (or `/test`)      | admin  | Output test page (manual heater / pump / valve / lights) |
 | POST   | `/api/test` (`action=start`, `update`, `stop`) | admin | Start, drive (and keep alive) or stop the output test |
@@ -184,6 +188,19 @@ Each active line must be:
   Steam and hot water ignore the offset. Safety checks always use the thermocouple; the
   dashboard's Thermocouple row shows the raw reading and target.
 
+- **Dashboard graph pressure line:** Settings → Dashboard graph → "Always Show Pressure in
+  Graph" (default on). Off, the pressure line is drawn only while brewing, like the target line.
+- **Pressure profiles** (dashboard picker under the Machine graph: Flat, Profile 1–3; saved,
+  locked while brewing, used from the next shot). Flat holds the Brew pressure setting as
+  before. Each profile (edited from Settings → Pressure profiles) has a name (20 characters)
+  and 1–8 steps run in order from the start of the shot. A step targets its **End Bar**; with
+  **Start Bar** ticked the target jumps to Start Bar and ramps linearly to End Bar over the
+  step's **Time**. A step ends **at End Bar** (pressure within 0.2 bar of it, approached from
+  either side) and/or **at time**, whichever ticked condition comes first; with neither it
+  runs until the shot ends. After the last step its End Bar is held. The running shot keeps
+  its profile even if it is edited meanwhile; the pump feed-forward and the graph's target
+  line follow the profile target. Defaults: one 6 bar step, no time limit. Stored in NVS
+  separately from the settings, so Settings → Reset to defaults keeps them.
 - **Feed-forward** (Settings, all default 0 = off): a heater power added to the boiler PID
   for its steady heat loss, **Brew FF** in coffee mode and **Steam FF** in steam / hot water
   (0–100 %), and a pump power added while brewing of **FF % per bar** × the pressure target

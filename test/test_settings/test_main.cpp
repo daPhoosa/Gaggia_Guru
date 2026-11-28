@@ -26,6 +26,7 @@ void test_default_values() {
   TEST_ASSERT_EQUAL_FLOAT(0.0f, d.tempFfBrewPct);  // feed-forward off by default
   TEST_ASSERT_EQUAL_FLOAT(0.0f, d.tempFfSteamPct);
   TEST_ASSERT_EQUAL_FLOAT(0.0f, d.pressFfPctPerBar);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, d.graphPressAlways);  // current graph behaviour
   TEST_ASSERT_EQUAL_FLOAT(DEFAULT_STEAM_TEMP_C, d.steamTempC);
   TEST_ASSERT_EQUAL_FLOAT(DEFAULT_BREW_PRESSURE_BAR, d.brewPressureBar);
   TEST_ASSERT_EQUAL_FLOAT(DEFAULT_GRAPH_WINDOW_S, d.graphWindowS);

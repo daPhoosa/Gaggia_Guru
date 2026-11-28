@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FAF6F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+  <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+  <title>Pressure profile · Gaggia Guru</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon-180.png" type="image/png" sizes="180x180">
+  <link rel="apple-touch-icon" href="icon-180.png">
+</head>
+<body data-page="profile">
+  <header class="bar">
+    <a class="back" href="settings.html" aria-label="Back to Settings">‹</a>
+    <h1 id="pTitle">Pressure profile</h1>
+    <span id="conn" class="pill off">offline</span>
+  </header>
+
+  <main>
+    <form id="profForm" novalidate>
+      <section class="card">
+        <h2>Name</h2>
+        <label class="field"><span>Shown on the dashboard button</span><input type="text" id="pName" maxlength="20" autocomplete="off" required></label>
+      </section>
+
+      <section class="card">
+        <h2>Steps</h2>
+        <p class="muted">Steps run in order from the start of the shot. Each step ends when its pressure is reached and/or its time is up, whichever ticked condition comes first. After the last step its End Bar is held until you turn the Coffee switch off.</p>
+        <div id="pSteps"></div>
+        <button type="button" id="addStep">Add step</button>
+      </section>
+
+      <button type="submit" class="primary">Save</button>
+    </form>
+
+    <section class="card" style="margin-top:14px">
+      <h2>Default</h2>
+      <p class="muted">Replaces this profile with one 6 bar step and no time limit, and its default name.</p>
+      <button id="pReset" class="danger">Reset profile</button>
+    </section>
+  </main>
+
+  <div id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

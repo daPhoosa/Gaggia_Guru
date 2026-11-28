@@ -174,6 +174,9 @@ Outputs Logic::tick(const Inputs &in, const MachineSettings &cfg) {
     if (next == State::Brewing) {
       pressPid_.reset();
       shotStartMs_ = now;
+      profileRunning_ = in.profile != nullptr && in.profileIndex > 0;
+      st_.profile = profileRunning_ ? in.profileIndex : 0;
+      if (profileRunning_) profileRunner_.start(*in.profile, now);
     }
     if (isPumpState(next) && !pumpRunning_) {
       pumpRunning_ = true;
@@ -212,7 +215,17 @@ Outputs Logic::tick(const Inputs &in, const MachineSettings &cfg) {
   st_.tempOffsetC = steamMode ? 0 : cfg.brewTempOffsetC;
   st_.boilerSetpointC = st_.setpointC + st_.tempOffsetC;
   st_.pidTargetC = st_.boilerSetpointC + (st_.state == State::Brewing ? BREW_TEMP_BIAS_C : 0.0f);
-  st_.pressureTargetBar = st_.state == State::Brewing ? cfg.brewPressureBar : 0;
+  if (st_.state == State::Brewing) {
+    st_.pressureTargetBar = profileRunning_ ? profileRunner_.update(now, st_.pressureBar, st_.pressureValid)
+                                            : cfg.brewPressureBar;
+    st_.profileStep = profileRunning_ ? profileRunner_.stepIndex() + 1 : 0;
+    st_.profileSteps = profileRunning_ ? profileRunner_.stepCount() : 0;
+  } else {
+    profileRunning_ = false;
+    st_.pressureTargetBar = 0;
+    st_.profile = in.profile != nullptr ? in.profileIndex : 0;
+    st_.profileStep = st_.profileSteps = 0;
+  }
 
   // --- safety checks (only while controlling) ---
   if (st_.state != State::Fault && st_.state != State::Inhibited) {
@@ -295,8 +308,8 @@ Outputs Logic::tick(const Inputs &in, const MachineSettings &cfg) {
     // Pump and valve.
     if (st_.state == State::Brewing) {
       pressPid_.setGains(cfg.pressKp, cfg.pressKi, cfg.pressKd);
-      st_.pumpPower = static_cast<uint8_t>(lroundf(pressPid_.update(cfg.brewPressureBar, st_.pressureBar, dtTick,
-                                                                       cfg.pressFfPctPerBar * cfg.brewPressureBar)));
+      st_.pumpPower = static_cast<uint8_t>(lroundf(pressPid_.update(st_.pressureTargetBar, st_.pressureBar, dtTick,
+                                                                       cfg.pressFfPctPerBar * st_.pressureTargetBar)));
     } else {
       st_.pumpPower = st_.state == State::HotWater ? 100 : 0;
     }

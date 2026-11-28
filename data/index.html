@@ -44,6 +44,21 @@
         <span><i class="sw press"></i>Pressure bar</span>
         <span><i class="sw press dash"></i>Target bar</span>
       </div>
+    </section>
+
+    <section class="card">
+      <h2>Pressure Profile</h2>
+      <div id="profSeg" class="seg prof" role="radiogroup" aria-label="Pressure profile">
+        <label><input type="radio" name="profile" value="0" checked><span>Flat</span></label>
+        <label><input type="radio" name="profile" value="1"><span>Profile 1</span></label>
+        <label><input type="radio" name="profile" value="2"><span>Profile 2</span></label>
+        <label><input type="radio" name="profile" value="3"><span>Profile 3</span></label>
+      </div>
+      <p id="profNote" class="seg-note" hidden>Locked during the shot.</p>
+    </section>
+
+    <section class="card">
+      <h2>Machine Status</h2>
       <dl id="mInfo" class="kv"></dl>
     </section>
 

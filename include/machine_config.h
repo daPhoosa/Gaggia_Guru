@@ -46,6 +46,8 @@
 // Dashboard graph pressure axis (fixed, bar). Default = sensor full scale.
 #define DEFAULT_GRAPH_PRESS_MIN_BAR  0.0f
 #define DEFAULT_GRAPH_PRESS_MAX_BAR 12.0f
+// Dashboard graph pressure line: 1 = always, 0 = only while brewing (with the target line).
+#define DEFAULT_GRAPH_PRESS_ALWAYS   1.0f
 
 // Allowed ranges for user settings (the API rejects values outside these).
 #define LIMIT_COFFEE_TEMP_MIN      80.0f
@@ -84,6 +86,13 @@
 #define HEAT_CHECK_WINDOW_MS     120000UL  // must rise within this time...
 #define HEAT_CHECK_MIN_RISE_C       2.0f   // ...by at least this much
 
+// Pressure profiles (dashboard: Flat + PROFILE_COUNT editable; see pressure_profile.h).
+#define PROFILE_COUNT                  3
+#define PROFILE_MAX_STEPS              8
+#define PROFILE_NAME_MAX              20     // bytes (UTF-8)
+#define PROFILE_DEFAULT_BAR          6.0f    // default profile: one step, this pressure, no time limit
+#define PROFILE_STEP_TIME_MAX_S    120.0f    // per step (the pump stops at PUMP_MAX_RUN_MS anyway)
+#define PROFILE_REACHED_BAR          0.2f    // "reached End Bar" tolerance
 #define PUMP_MAX_RUN_MS          120000UL  // pump stops; Coffee switch must be cycled
 
 // Output test page (manual control). Starts only from IDLE with both switches
@@ -120,13 +129,15 @@
 #define CONTROL_PERIOD_MS            50UL  // control task tick
 #define TC_READ_PERIOD_MS           200UL  // MAX31855 converts in ~100 ms
 #define TC_SPI_CLOCK_HZ         1000000UL  // MAX31855 SPI clock (chip max 5 MHz); 32 bits = 32 us
-#define TEMP_MEDIAN_WINDOW             5   // boiler temp median filter, odd number of samples (1 = off). Runs before
-                                          // the EMA: removes spikes up to 2 samples long, adds ~0.4 s delay at 5.
-#define TEMP_EMA_ALPHA               0.3f  // boiler temp low-pass per sample (~0.29 s time constant at 0.5, 200 ms);
+#define TEMP_MEDIAN_WINDOW             7   // boiler temp median filter, odd number of samples (1 = off). Runs before
+                                          // the EMA: removes spikes up to N/2 samples long (3 at 7), delays a step by
+                                          // N/2 samples (0.6 s at 7, 200 ms samples).
+#define TEMP_EMA_ALPHA               0.1f  // boiler temp low-pass per sample, (0, 1], 1 = off (~1.9 s time constant at 0.1, 200 ms);
                                           // feeds PID, display, heater check. Over-temp trip uses the raw reading.
-#define PRESS_MEDIAN_WINDOW            5   // pressure median filter, odd number of samples (1 = off), one per control
-                                          // tick. Runs before the EMA: removes spikes up to 2 samples long, ~0.1 s delay at 5.
-#define PRESS_EMA_ALPHA              0.3f  // pressure low-pass per control tick (~0.14 s time constant at 50 ms);
+#define PRESS_MEDIAN_WINDOW            7   // pressure median filter, odd number of samples (1 = off), one per control
+                                          // tick. Runs before the EMA: removes spikes up to N/2 samples long (3 at 7),
+                                          // delays a step by N/2 ticks (0.15 s at 7, 50 ms ticks).
+#define PRESS_EMA_ALPHA              0.1f  // pressure low-pass per control tick (~0.47 s time constant at 0.1, 50 ms);
                                           // (0, 1], 1 = off. Feeds pressure PID, dashboard, IO Status.
 #define HEATER_WINDOW_MS           1000UL  // time-proportioning window for the SSR
 #define SWITCH_DEBOUNCE_TICKS          2   // consecutive equal samples to accept a switch change

@@ -5,6 +5,7 @@
 #include <esp_timer.h>
 
 #include "io_pins.h"
+#include "profiles_store.h"
 #include "pump.h"
 #include "sensors.h"
 #include "settings.h"
@@ -65,6 +66,9 @@ void tick() {
   in.testWanted = req.wanted;
   in.testIdleMs = req.wanted ? now - req.lastSeenMs : 0;
   in.testCmd = req.cmd;
+  static Profiles::Profile profile;  // control task only; Logic copies it when a shot starts
+  in.profileIndex = ProfileStore::selected(profile);
+  in.profile = in.profileIndex ? &profile : nullptr;
 
   const State before = logic.status().state;
   const bool timedOutBefore = logic.status().pumpTimedOut;
@@ -136,6 +140,7 @@ void safeOutputs() {
 void begin() {
   safeOutputs();
   Settings::begin();
+  ProfileStore::begin();
   Sensors::beginThermocouple();
   Sensors::beginPressure();
   pinMode(PIN_COFFEE_SW, INPUT_PULLDOWN);
@@ -242,6 +247,11 @@ String json() {
   if (s.pressureValid) doc["pressure"] = serialized(String(s.pressureBar, 2));
   else doc["pressure"] = nullptr;
   doc["pressureTarget"] = s.pressureTargetBar;
+  doc["profile"] = s.profile;  // 0 = Flat; while brewing, the one running
+  if (s.profileSteps) {
+    doc["profileStep"] = s.profileStep;
+    doc["profileSteps"] = s.profileSteps;
+  }
   if (s.pressureSupplyV > 0) doc["supplyV"] = serialized(String(s.pressureSupplyV, 2));  // measured 5 V rail
   doc["heaterDuty"] = serialized(String(s.heaterDuty, 1));
   doc["pump"] = s.pumpPower;

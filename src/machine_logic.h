@@ -12,6 +12,7 @@
 #include "machine_config.h"
 #include "machine_settings.h"
 #include "pid.h"
+#include "pressure_profile.h"
 #include "sensor_math.h"
 
 namespace Machine {
@@ -46,7 +47,10 @@ struct Status {
   float pidTargetC;       // heater PID target: boilerSetpointC, + BREW_TEMP_BIAS_C while BREWING
   bool pressureValid;
   float pressureBar;
-  float pressureTargetBar;  // 0 unless brewing
+  float pressureTargetBar;  // 0 unless brewing; follows the pressure profile
+  uint8_t profile;          // 0 = Flat, 1..PROFILE_COUNT; the one running while BREWING, else the selected one
+  uint8_t profileStep;      // 1-based step of the running profile, 0 if none (Flat or not brewing)
+  uint8_t profileSteps;     // step count of the running profile, 0 if none
   uint16_t pressurePinMv;   // pin voltage: smoothed when valid, live sample when out of range
   float pressureSupplyV;    // measured sensor supply (ADS1115 AIN1), 0 if not measured
   float heaterDuty;         // 0-100 %
@@ -83,6 +87,10 @@ struct Inputs {
   bool testWanted;               // test page wants manual control (start / keep it going)
   uint32_t testIdleMs;           // ms since the test page last checked in
   TestCommand testCmd;
+  // Selected pressure profile: copied in when a shot starts (edits and
+  // selection changes don't affect a running shot). nullptr = Flat.
+  uint8_t profileIndex;               // 0 = Flat, 1..PROFILE_COUNT
+  const Profiles::Profile *profile;   // valid for this tick only
 };
 
 // What to drive this tick.
@@ -114,6 +122,8 @@ class Logic {
 
   Status st_{};
   Pid tempPid_, pressPid_;
+  Profiles::Runner profileRunner_;
+  bool profileRunning_ = false;
 
   bool faulted_ = false;
   bool coffeeArmed_ = false;  // Coffee switch has been seen OFF

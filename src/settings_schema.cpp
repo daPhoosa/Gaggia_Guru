@@ -31,6 +31,7 @@ const Field kFields[] = {
     {"tempFfBrewPct", offsetof(MachineSettings, tempFfBrewPct), 0, LIMIT_TEMP_FF_MAX},
     {"tempFfSteamPct", offsetof(MachineSettings, tempFfSteamPct), 0, LIMIT_TEMP_FF_MAX},
     {"pressFfPctPerBar", offsetof(MachineSettings, pressFfPctPerBar), 0, LIMIT_PRESS_FF_MAX},
+    {"graphPressAlways", offsetof(MachineSettings, graphPressAlways), 0, 1},
 };
 constexpr size_t kCount = sizeof(kFields) / sizeof(kFields[0]);
 static_assert(kCount * sizeof(float) == sizeof(MachineSettings),
@@ -83,6 +84,7 @@ MachineSettings defaults() {
   s.tempFfBrewPct = DEFAULT_TEMP_FF_BREW_PCT;
   s.tempFfSteamPct = DEFAULT_TEMP_FF_STEAM_PCT;
   s.pressFfPctPerBar = DEFAULT_PRESS_FF_PCT_PER_BAR;
+  s.graphPressAlways = DEFAULT_GRAPH_PRESS_ALWAYS;
   return s;
 }
 

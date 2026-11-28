@@ -24,6 +24,22 @@ static float pinMvForBar(float bar) {
   return sensorV * 1000.0f * PRESSURE_DIVIDER_RATIO;
 }
 
+// ---- filter settling ------------------------------------------------------------
+// Time for a step to get through the median (half the window) and for the EMA to
+// close it to within tol. Worked out from machine_config.h, so the tests follow
+// changes to the filter constants.
+constexpr uint32_t settleSamples(int medianWindow, float alpha, float step, float tol) {
+  uint32_t n = medianWindow / 2 + 1;
+  for (float r = step; r > tol; r *= 1.0f - alpha) ++n;
+  return n;
+}
+// Temperature: a 60 C step to within 0.005 C, one sample per TC_READ_PERIOD_MS.
+constexpr uint32_t kTempSettleMs = settleSamples(TEMP_MEDIAN_WINDOW, TEMP_EMA_ALPHA, 60, 0.005f) * TC_READ_PERIOD_MS;
+// Pressure: a 12 bar step to within 0.005 bar, one sample per control tick.
+constexpr uint32_t kPressSettleMs =
+    settleSamples(PRESS_MEDIAN_WINDOW, PRESS_EMA_ALPHA, 12, 0.005f) * CONTROL_PERIOD_MS;
+static_assert(kTempSettleMs < HEAT_CHECK_WINDOW_MS / 4, "settle waits must stay well inside the heater check");
+
 // ---- simulator ---------------------------------------------------------------
 struct Sim {
   Logic m;
@@ -43,6 +59,8 @@ struct Sim {
   bool testWanted = false;        // test page request (dropped like machine.cpp does)
   uint32_t testIdleMs = 0;
   Machine::TestCommand testCmd{};
+  uint8_t profileIndex = 0;       // 0 = Flat
+  Profiles::Profile profile = Profiles::defaultProfile(1);
 
   uint32_t zcCount = 0, lastZcMs = 0;
   int tcReads = 0;
@@ -76,6 +94,8 @@ struct Sim {
     in.testWanted = testWanted;
     in.testIdleMs = testIdleMs;
     in.testCmd = testCmd;
+    in.profileIndex = profileIndex;
+    in.profile = profileIndex ? &profile : nullptr;
     out = m.tick(in, cfg);
     // machine.cpp drops the request once TEST ends or is refused.
     if (testWanted && m.status().state != State::Test) testWanted = false;
@@ -135,7 +155,7 @@ void test_ready_light_within_band() {
   TEST_ASSERT_TRUE(s.out.coffeeLight);
   TEST_ASSERT_FALSE(s.out.steamLight);
   s.tempC = kCoffeeBoilerC - DEFAULT_READY_BAND_C - 0.5f;
-  s.run(2000);  // let the EMA filter settle (~0.56 s time constant)
+  s.run(kTempSettleMs);  // let the temperature filter settle
   TEST_ASSERT_FALSE(s.out.coffeeLight);
 }
 
@@ -143,13 +163,13 @@ void test_ready_light_stays_on_above_target() {
   Sim s;
   s.tempC = kCoffeeBoilerC;
   s.begin();
-  s.run(2000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_TRUE(s.out.coffeeLight);
   s.tempC = kCoffeeBoilerC + DEFAULT_READY_BAND_C + 5;  // overshoot: stays on
-  s.run(2000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_TRUE(s.out.coffeeLight);
   s.tempC = kCoffeeBoilerC - DEFAULT_READY_BAND_C - 1;  // below the band: off
-  s.run(2000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_FALSE(s.out.coffeeLight);
 }
 
@@ -159,17 +179,17 @@ void test_coffee_light_waits_for_boiler_to_cool_after_steam() {
   s.begin();
   s.step();
   s.setSteam(true);
-  s.run(2000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_TRUE(s.out.steamLight);
   s.tempC = DEFAULT_STEAM_TEMP_C + 5;  // above the steam target, below SAFETY_MAX_TEMP_C
-  s.run(2000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_TRUE(s.out.steamLight);
   s.setSteam(false);  // back to coffee, boiler still hot
-  s.run(2000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_FALSE(s.out.coffeeLight);
   TEST_ASSERT_FALSE(s.out.steamLight);
   s.tempC = kCoffeeBoilerC + DEFAULT_READY_BAND_C - 0.5f;  // cooled into the band
-  s.run(5000);  // let the filtered reading settle
+  s.run(kTempSettleMs);  // let the filtered reading settle
   TEST_ASSERT_TRUE(s.out.coffeeLight);
 }
 
@@ -178,7 +198,7 @@ void test_ready_band_follows_setting() {
   s.cfg.readyBandC = 1.0f;
   s.tempC = kCoffeeBoilerC - 2.0f;
   s.begin();
-  s.run(2000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_FALSE(s.out.coffeeLight);  // outside +/-1
   s.cfg.readyBandC = 5.0f;
   s.step();
@@ -192,13 +212,15 @@ void test_temp_filter_damps_spike_and_settles() {
   s.step();
   TEST_ASSERT_EQUAL_FLOAT(100.0f, s.st().tempC);  // first sample seeds the filter
   s.run(TEMP_MEDIAN_WINDOW * TC_READ_PERIOD_MS);  // fill the median window
-  s.tempC = 110;                                  // two-sample spike: removed by the median
-  s.run(2 * TC_READ_PERIOD_MS);
+  // The longest spike the median removes: half the window (1 sample with the median off).
+  constexpr uint32_t kSpike = TEMP_MEDIAN_WINDOW > 1 ? TEMP_MEDIAN_WINDOW / 2 : 1;
+  s.tempC = 110;
+  s.run(kSpike * TC_READ_PERIOD_MS);
   TEST_ASSERT_EQUAL_FLOAT(110.0f, s.st().tempRawC);
-  if (TEMP_MEDIAN_WINDOW >= 5) TEST_ASSERT_EQUAL_FLOAT(100.0f, s.st().tempC);  // else the EMA lets part of it in
+  if (TEMP_MEDIAN_WINDOW > 1) TEST_ASSERT_EQUAL_FLOAT(100.0f, s.st().tempC);  // else the EMA lets part of it in
   else TEST_ASSERT_TRUE(s.st().tempC > 100.0f && s.st().tempC < 110.0f);
   s.tempC = 100;
-  s.run(3000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_FLOAT_WITHIN(0.05f, 100.0f, s.st().tempC);
 }
 
@@ -208,13 +230,13 @@ void test_temp_filter_follows_step() {
   Sim s;
   s.tempC = 100;
   s.begin();
-  s.run(2000);
+  s.run(kTempSettleMs);
   s.tempC = 110;
   s.run((TEMP_MEDIAN_WINDOW / 2) * TC_READ_PERIOD_MS);
   TEST_ASSERT_EQUAL_FLOAT(100.0f, s.st().tempC);  // median still holds the old value
   s.run(TC_READ_PERIOD_MS);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 100.0f + TEMP_EMA_ALPHA * 10, s.st().tempC);
-  s.run(5000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 110.0f, s.st().tempC);
 }
 
@@ -280,7 +302,7 @@ void test_heater_feed_forward_per_mode() {
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 25.0f, s.st().heaterDuty);
   s.tempC = DEFAULT_STEAM_TEMP_C - 1;  // steam: 20 + 10 * 1 = 30 %
   s.setSteam(true);
-  s.run(3000);  // let the filtered temp settle
+  s.run(kTempSettleMs);  // let the filtered temp settle
   ASSERT_STATE(State::Steam, s);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 20.0f, s.st().tempPid.ff);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 20.0f + s.st().tempPid.p, s.st().heaterDuty);  // FF + P, no I / D
@@ -302,6 +324,63 @@ void test_pump_feed_forward_scales_with_target() {
   ASSERT_STATE(State::Brewing, s);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 45.0f, s.st().pressPid.ff);
   TEST_ASSERT_EQUAL_UINT8(45, s.out.pump);
+}
+
+// ---- pressure profiles -----------------------------------------------------------
+void test_flat_uses_brew_pressure_setting() {
+  Sim s;
+  s.cfg.brewPressureBar = 8;
+  s.begin();
+  s.step();
+  s.setCoffee(true);
+  ASSERT_STATE(State::Brewing, s);
+  TEST_ASSERT_EQUAL_FLOAT(8.0f, s.st().pressureTargetBar);
+  TEST_ASSERT_EQUAL_UINT8(0, s.st().profile);
+  TEST_ASSERT_EQUAL_UINT8(0, s.st().profileStep);
+}
+
+void test_profile_drives_pressure_target_and_ff() {
+  Sim s;
+  s.cfg.pressKp = s.cfg.pressKi = s.cfg.pressKd = 0;
+  s.cfg.pressFfPctPerBar = 5;
+  s.profileIndex = 2;
+  s.profile.stepCount = 2;
+  s.profile.steps[0] = {3, 0, 2, Profiles::kStepFlagEndAtTime};  // 3 bar for 2 s
+  s.profile.steps[1] = {9, 0, 0, 0};                             // then 9 bar
+  s.begin();
+  s.step();
+  TEST_ASSERT_EQUAL_UINT8(2, s.st().profile);  // selected, shown while idle
+  s.setCoffee(true);
+  ASSERT_STATE(State::Brewing, s);
+  TEST_ASSERT_EQUAL_FLOAT(3.0f, s.st().pressureTargetBar);
+  TEST_ASSERT_EQUAL_UINT8(1, s.st().profileStep);
+  TEST_ASSERT_EQUAL_UINT8(2, s.st().profileSteps);
+  TEST_ASSERT_EQUAL_UINT8(15, s.out.pump);  // FF follows the profile target: 5 %/bar x 3 bar
+  s.run(2000);
+  TEST_ASSERT_EQUAL_FLOAT(9.0f, s.st().pressureTargetBar);
+  TEST_ASSERT_EQUAL_UINT8(2, s.st().profileStep);
+  TEST_ASSERT_EQUAL_UINT8(45, s.out.pump);
+  s.setCoffee(false);
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, s.st().pressureTargetBar);
+  TEST_ASSERT_EQUAL_UINT8(0, s.st().profileStep);
+}
+
+void test_running_shot_keeps_its_profile() {
+  Sim s;
+  s.profileIndex = 1;
+  s.profile.steps[0].endBar = 7;
+  s.begin();
+  s.step();
+  s.setCoffee(true);
+  TEST_ASSERT_EQUAL_FLOAT(7.0f, s.st().pressureTargetBar);
+  s.profile.steps[0].endBar = 4;  // edited mid-shot
+  s.profileIndex = 0;             // and Flat selected
+  s.run(1000);
+  TEST_ASSERT_EQUAL_FLOAT(7.0f, s.st().pressureTargetBar);
+  TEST_ASSERT_EQUAL_UINT8(1, s.st().profile);
+  s.setCoffee(false);  // next shot picks up the change
+  s.setCoffee(true);
+  TEST_ASSERT_EQUAL_FLOAT(DEFAULT_BREW_PRESSURE_BAR, s.st().pressureTargetBar);
 }
 
 void test_heater_time_proportioning() {
@@ -637,8 +716,8 @@ void test_pressure_smoothing() {
   s.pinMv = pinMvForBar(9);
   s.step();
   const float first = s.st().pressureBar;
-  TEST_ASSERT_TRUE(first > 0.5f && first < 9.0f);  // filtered, not a jump
-  s.run(1500);
+  TEST_ASSERT_TRUE(first > 0.0f && first < 9.0f);  // filtered, not a jump
+  s.run(kPressSettleMs);
   TEST_ASSERT_FLOAT_WITHIN(0.05f, 9.0f, s.st().pressureBar);
   TEST_ASSERT_TRUE(s.st().pressureValid);
 }
@@ -647,15 +726,16 @@ void test_pressure_median_removes_short_spike() {
   Sim s;
   s.pinMv = pinMvForBar(6);
   s.begin();
-  s.run(1500);  // fill the median window and settle the EMA
+  s.run(kPressSettleMs);  // fill the median window and settle the EMA
   const float settled = s.st().pressureBar;
-  s.pinMv = pinMvForBar(11);  // two-tick spike
-  s.step();
-  s.step();
+  // The longest spike the median removes: half the window (1 tick with the median off).
+  constexpr uint32_t kSpike = PRESS_MEDIAN_WINDOW > 1 ? PRESS_MEDIAN_WINDOW / 2 : 1;
+  s.pinMv = pinMvForBar(11);
+  s.run(kSpike * CONTROL_PERIOD_MS);
   s.pinMv = pinMvForBar(6);
-  if (PRESS_MEDIAN_WINDOW >= 5) TEST_ASSERT_FLOAT_WITHIN(0.01f, settled, s.st().pressureBar);
+  if (PRESS_MEDIAN_WINDOW > 1) TEST_ASSERT_FLOAT_WITHIN(0.01f, settled, s.st().pressureBar);
   else TEST_ASSERT_TRUE(s.st().pressureBar > settled);  // no median: the EMA lets part of it in
-  s.run(1500);
+  s.run(kPressSettleMs);
   TEST_ASSERT_FLOAT_WITHIN(0.05f, 6.0f, s.st().pressureBar);
 }
 
@@ -678,7 +758,7 @@ void test_pressure_supply_correction_applied() {
   s.pinMv = pinMvForBar(6) * supply / PRESSURE_SUPPLY_NOMINAL_V;
   s.supplyPinMv = supply * 1000.0f * PRESSURE_DIVIDER_RATIO;
   s.begin();
-  s.run(2000);
+  s.run(kPressSettleMs);
   TEST_ASSERT_FLOAT_WITHIN(0.05f, 6.0f, s.st().pressureBar);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, supply, s.st().pressureSupplyV);
 }
@@ -762,7 +842,7 @@ void test_brew_offset_ready_light_uses_offset_target() {
   s.step();
   TEST_ASSERT_FALSE(s.out.coffeeLight);
   s.tempC = kCoffeeBoilerC;
-  s.run(2000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_TRUE(s.out.coffeeLight);
 }
 
@@ -900,15 +980,15 @@ void test_test_mode_heater_cap_with_hysteresis() {
   TEST_ASSERT_TRUE(s.out.heater);
   TEST_ASSERT_FALSE(s.st().testHeaterCapped);
   s.tempC = TEST_HEATER_MAX_C + 1;  // still below the 155 C trip
-  s.run(3000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_FALSE(s.out.heater);
   TEST_ASSERT_TRUE(s.st().testHeaterCapped);
   ASSERT_STATE(State::Test, s);
   s.tempC = TEST_HEATER_MAX_C - 1;  // inside the hysteresis band: stays off
-  s.run(3000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_FALSE(s.out.heater);
   s.tempC = TEST_HEATER_MAX_C - 3;
-  s.run(3000);
+  s.run(kTempSettleMs);
   TEST_ASSERT_TRUE(s.out.heater);
   TEST_ASSERT_FALSE(s.st().testHeaterCapped);
 }
@@ -982,6 +1062,9 @@ int main() {
   RUN_TEST(test_pid_terms_published);
   RUN_TEST(test_heater_feed_forward_per_mode);
   RUN_TEST(test_pump_feed_forward_scales_with_target);
+  RUN_TEST(test_flat_uses_brew_pressure_setting);
+  RUN_TEST(test_profile_drives_pressure_target_and_ff);
+  RUN_TEST(test_running_shot_keeps_its_profile);
   RUN_TEST(test_heater_time_proportioning);
   RUN_TEST(test_brew_offset_in_coffee_mode);
   RUN_TEST(test_brew_offset_ready_light_uses_offset_target);

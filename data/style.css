@@ -268,11 +268,25 @@ input:disabled { opacity: .4; }
 .orow small.warn { color: var(--warning); font-weight: 600; }   /* held off / stopped: real states */
 .orow .wide { grid-column: 1 / -1; }
 .seg input:disabled + span { opacity: .4; cursor: default; }
+/* dashboard profile picker: names can be long, so ellipsize inside each segment */
+.seg.prof span { display: block; line-height: 44px; text-align: center; padding: 0 6px;
+                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg-note { margin: 8px 0 0; font-size: 13px; color: var(--text-secondary); }
+.stack { display: grid; gap: 8px; }
+/* profile editor: one block per step, separated by a rule */
+.pstep { display: grid; gap: 10px; padding-block: 14px; border-top: 1px solid var(--border); }
+.pstep:first-child { border-top: 0; padding-top: 0; }
+#pSteps { margin-bottom: 14px; }
+.pstep-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pstep-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.pends { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.pends > span { font-size: 13px; color: var(--text-secondary); font-weight: 500; width: 100%; }
+.psum { margin: 0; font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 #stopBtn, #startBtn { margin-top: 4px; }
 
 /* ---- machine graph ---- */
 .graph { display: block; width: 100%; height: 200px; margin: 4px 0 6px; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-secondary); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sw { display: inline-block; width: 18px; border-top: 2px solid var(--chart-temp); }
 .sw.press { border-top-color: var(--chart-pressure); }

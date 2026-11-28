@@ -16,5 +16,6 @@ struct MachineSettings {
   float tempFfBrewPct;     // heater feed-forward in coffee mode (%)
   float tempFfSteamPct;    // heater feed-forward in steam / hot water (%)
   float pressFfPctPerBar;  // pump feed-forward while brewing (% per bar of target)
+  float graphPressAlways;  // dashboard graph: 1 = pressure line always, 0 = only while brewing (display only)
   // New fields go at the END (settings.cpp migrates older saved layouts).
 };

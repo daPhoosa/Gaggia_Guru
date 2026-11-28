@@ -227,13 +227,16 @@ The plain `/update` fallback page in `web_server.cpp` is deliberately unstyled (
 - **Machine graph °C axis** is fixed (Settings → Dashboard graph, default 10–160 °C, so the
   155 °C over-temperature trip stays in view). The **bar axis** is set the same way (default
   0–12 bar, the sensor's full scale). Both are split into 6 divisions so they share gridlines.
-  Readings outside either range are clipped at the plot edge.
+  Readings outside either range are clipped at the plot edge. "Always Show Pressure in Graph"
+  (checkbox under the axis fields, on by default) keeps the pressure line drawn all the time;
+  off, it is drawn only for samples taken while brewing, the same stretch as the dashed target
+  line. The bar axis and legend stay either way.
 - **Brew temperature reading:** in coffee mode (`IDLE`, `BREWING`) the hero reading,
   "target" line and graph show the estimated water temperature at the portafilter
   (thermocouple − Brew Temp Offset) and the gauge label reads "Brew water". In `STEAM` /
   `HOT_WATER` it shows the thermocouple and reads "Boiler". The graph legend says "Temp °C"
   because the line can switch between the two. The raw thermocouple reading and its PID target
-  are in the Machine card's key/value list ("Thermocouple"). Settings → Temperatures has a
+  are in the Machine Status card's key/value list ("Thermocouple"). Settings → Temperatures has a
   muted note explaining the offset; the offset input has no `inputmode` because the iOS
   decimal keypad has no minus sign and the offset can be negative.
 - **Live PID terms (Settings → Boiler PID / Pressure PID):** under each gain input a
@@ -253,6 +256,21 @@ The plain `/update` fallback page in `web_server.cpp` is deliberately unstyled (
   itself), used as the PNG fallback and `apple-touch-icon`. Every page links all three in
   `<head>` after `style.css`. The dashboard's top bar also shows `favicon.svg` at 32 px to the
   left of "Gaggia Guru" (decorative, empty alt); other pages keep the back arrow there instead.
+- **Pressure profile picker (dashboard):** a "Pressure Profile" card directly under the
+  Machine card, holding one 4-way segmented control (Flat, then the three profile names,
+  ellipsized when long, full name in the tooltip). While `BREWING` the segments are disabled
+  and a secondary-text note under them reads "Locked during the shot."; otherwise there is
+  no note. Selecting saves at once and confirms with a toast. The Machine Status card gains
+  a "Profile" row ("Profile 1 · step 2 of 3" while brewing).
+- **Pressure profiles (Settings → Pressure profiles):** three full-width secondary buttons
+  labelled with the profile names, each opening `profile.html?id=n`. The editor page has a
+  Name card, a Steps card (one block per step separated by a border rule: "Step n" heading
+  with a small Remove button, a "Start Bar" checkbox row, a 3-column Start Bar / End Bar /
+  Time (s) row, a "Step ends" group with "At End Bar" / "At time" checkboxes, and a
+  secondary-text plain-language summary of the step), an "Add step" secondary button, the
+  one primary Save, and a separate "Reset profile" card using the two-tap confirm. Inputs
+  that don't apply (Start Bar without the checkbox, Time with neither a ramp nor "At time")
+  are disabled, not hidden, so the layout doesn't jump.
 - **Device status performance rows:** "CPU load (est.)" (per core, from idle-time counting),
   "Control tick" (average and worst execution time over the last second) and "Control tick
   worst" (since boot, against the 50 ms period). Plain key/value rows in the text color,
@@ -290,6 +308,10 @@ Add any new symbol the UI needs to `--unicodes`, or it falls back to the system 
 
 | Date | Change |
 | --- | --- |
+| 2026-11-28 | Settings → Dashboard graph: "Always Show Pressure in Graph" checkbox (default on) with a muted note; when off the graph draws the pressure line only while brewing. No new tokens. |
+| 2026-11-28 | Dashboard: card renamed "Pressure Profile"; the "Used from the next shot." note is removed (the note now shows only while brewing: "Locked during the shot."). No new tokens. |
+| 2026-11-28 | Pressure profiles: dashboard "Pressure profile" card with a 4-way segmented control (Flat + three named profiles) and a note line; Machine Status "Profile" row; Settings → Pressure profiles card with three edit buttons; new `profile.html` editor (step blocks, checkboxes, summaries). Brew pressure card notes it is the Flat profile. No new tokens. |
+| 2026-11-28 | Dashboard: the six key/value rows under the Machine graph (Thermocouple, Heater, Pump, Valve, Switches, Mains) move to their own "Machine Status" card directly below the Machine card; the legend is now the last item in the Machine card. No new tokens. |
 | 2026-11-28 | Dashboard top bar: 32 px tab icon to the left of "Gaggia Guru". No new tokens. |
 | 2026-11-28 | Tab icon added: `favicon.svg` (cup and steam, option B of four) plus `icon-180.png` for the PNG fallback and iOS home screen; linked from every page. No new tokens. |
 | 2026-11-28 | Settings → Boiler PID / Pressure PID: feed-forward fields in a row under the gains (Brew FF / Steam FF; pump FF % per bar) with live "FF:" readouts; Output line gains an FF term; muted card notes explain FF. No new tokens. |

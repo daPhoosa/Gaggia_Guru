@@ -12,6 +12,7 @@
 #include "io_status.h"
 #include "machine.h"
 #include "ota.h"
+#include "profiles_store.h"
 #include "settings.h"
 #include "wifi_manager.h"
 
@@ -436,6 +437,52 @@ void begin() {
     String out;
     serializeJson(doc, out);
     req->send(err.isEmpty() ? 200 : 409, "application/json", out);
+  });
+
+  // --- Pressure profiles ---
+  // GET  /api/profiles  -> ProfileStore::json (names, steps, selected, limits, Flat pressure)
+  // POST /api/profiles  action=select&selected=0..3       (refused while a shot is brewing)
+  //                     action=save&id=1..3&profile=<json {"name":..,"steps":[..]}>
+  //                     action=reset&id=1..3
+  // Replies with the full profiles JSON; errors 400 / 409 {"ok":false,"error":".."}.
+  server.on("/api/profiles", HTTP_GET, [](AsyncWebServerRequest *req) {
+    req->send(200, "application/json", ProfileStore::json(Settings::get().brewPressureBar));
+  });
+  server.on("/api/profiles", HTTP_POST, [](AsyncWebServerRequest *req) {
+    if (!requireSameSite(req) || !requireAdmin(req)) return;
+    auto param = [req](const char *k) { return req->hasParam(k, true) ? req->getParam(k, true)->value() : String(); };
+    const String action = param("action");
+    const long id = param("id").toInt();
+    String err;
+    int code = 400;
+    if (action == "select") {
+      const String sel = param("selected");
+      if (sel.isEmpty()) {
+        err = "No profile given";
+      } else if (Machine::status().state == Machine::State::Brewing) {
+        err = "Can't change the profile during a shot";
+        code = 409;
+      } else {
+        ProfileStore::select(static_cast<uint8_t>(constrain(sel.toInt(), 0, 255)), err);
+      }
+    } else if (action == "save") {
+      if (id < 1 || id > PROFILE_COUNT) err = "Unknown profile";
+      else ProfileStore::saveFromJson(static_cast<uint8_t>(id), param("profile"), err);
+    } else if (action == "reset") {
+      if (!ProfileStore::reset(static_cast<uint8_t>(constrain(id, 0L, 255L)))) err = "Unknown profile";
+    } else {
+      err = "unknown action";
+    }
+    if (!err.isEmpty()) {
+      JsonDocument doc;
+      doc["ok"] = false;
+      doc["error"] = err;
+      String out;
+      serializeJson(doc, out);
+      req->send(code, "application/json", out);
+      return;
+    }
+    req->send(200, "application/json", ProfileStore::json(Settings::get().brewPressureBar));
   });
 
   server.on("/api/settings/reset", HTTP_POST, [](AsyncWebServerRequest *req) {

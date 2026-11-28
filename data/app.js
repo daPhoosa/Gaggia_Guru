@@ -115,6 +115,7 @@ const renderPage = {
 };
 
 // ---------- machine (live, pushed every 0.5 s) ----------
+let profNames = ['Flat', 'Profile 1', 'Profile 2', 'Profile 3'];  // from /api/profiles (home page)
 const STATE_LABEL = { IDLE: 'Idle', BREWING: 'Brewing', STEAM: 'Steam', HOT_WATER: 'Hot water',
                       FAULT: 'Fault', INHIBITED: 'Paused', TEST: 'Test' };
 let onMachine = null;   // per-page machine handler (output test page, Settings PID terms)
@@ -163,6 +164,7 @@ function renderMachine(m) {
     ['Valve', m.valve ? 'Open' : 'Closed'],
     ['Switches', `Coffee ${on(m.coffeeSw)} · Steam ${on(m.steamSw)}`],
     ['Mains', `${(+m.mainsHz).toFixed(1)} Hz`],
+    ['Profile', (profNames[m.profile] || '–') + (m.profileSteps ? ` · step ${m.profileStep} of ${m.profileSteps}` : '')],
   ]);
 }
 
@@ -175,7 +177,7 @@ const graph = (() => {
   if (page !== 'home') return { push() {} };
   const cv = $('#mGraph'), ctx = cv.getContext('2d');
   const KEEP_S = 600, GAP_S = 4, DIVS = 6;
-  let windowS = 60, tMin = 10, tMax = 160, pMin = 0, pMax = 12, data = [], colors = {}, w = 0, h = 0, dpr = 1, lastDraw = 0;
+  let windowS = 60, tMin = 10, tMax = 160, pMin = 0, pMax = 12, pressAlways = true, data = [], colors = {}, w = 0, h = 0, dpr = 1, lastDraw = 0;
 
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const readColors = () => {
@@ -201,6 +203,7 @@ const graph = (() => {
       windowS = +v.graphWindowS || 60;
       if (+v.graphTempMaxC > +v.graphTempMinC) { tMin = +v.graphTempMinC; tMax = +v.graphTempMaxC; }
       if (+v.graphPressMaxBar > +v.graphPressMinBar) { pMin = +v.graphPressMinBar; pMax = +v.graphPressMaxBar; }
+      pressAlways = v.graphPressAlways == null || +v.graphPressAlways >= 0.5;
       draw();
     }).catch(() => {});
 
@@ -212,6 +215,7 @@ const graph = (() => {
       set: +m.setpoint,
       press: m.pressure == null ? null : +m.pressure,
       pset: m.pressureTarget ? +m.pressureTarget : null,   // only while brewing
+      pressBrew: m.pressure != null && m.pressureTarget ? +m.pressure : null,  // pressure, only while brewing
     });
     while (data.length && data[0].t < t - KEEP_S) data.shift();
   }
@@ -273,7 +277,7 @@ const graph = (() => {
     line('set', YT, colors.temp, [6, 4]);
     line('pset', YP, colors.press, [6, 4]);
     line('temp', YT, colors.temp, []);
-    line('press', YP, colors.press, []);
+    line(pressAlways ? 'press' : 'pressBrew', YP, colors.press, []);
     ctx.restore();
     ctx.setLineDash([]);
   }
@@ -417,6 +421,34 @@ if (page === 'update') {
 
 // ---------- Dashboard: IO tile subtitle ----------
 if (page === 'home') {
+  // Pressure profile picker: saved on the device, locked while a shot is brewing.
+  const seg = $('#profSeg'), note = $('#profNote');
+  let selected = 0, busy = false;
+  const check = (i) => { const r = seg.querySelector(`input[value="${i}"]`); if (r) r.checked = true; };
+  const showProfiles = (j) => {
+    profNames = ['Flat', ...j.profiles.map((p) => p.name)];
+    seg.querySelectorAll('span').forEach((s, i) => { s.textContent = profNames[i]; s.title = profNames[i]; });
+    selected = j.selected;
+    check(selected);
+  };
+  fetch('/api/profiles').then((r) => r.json()).then(showProfiles).catch(() => {});
+  seg.onchange = async (e) => {
+    const v = +e.target.value;
+    busy = true;
+    try {
+      showProfiles(await post('/api/profiles', new URLSearchParams({ action: 'select', selected: v })));
+      toast(`${profNames[v]} selected`);
+    } catch (err) { check(selected); toast('Error: ' + err.message); }
+    busy = false;
+  };
+  onMachine = (m) => {
+    const brewing = m.state === 'BREWING';
+    seg.querySelectorAll('input').forEach((i) => { i.disabled = brewing; });
+    note.hidden = !brewing;  // explains the disabled buttons
+    // follow a change made on another device (not mid-shot: m.profile is then the running one)
+    if (!brewing && !busy && m.profile != null && m.profile !== selected) { selected = m.profile; check(selected); }
+  };
+
   fetch('/api/io').then((r) => r.json()).then((j) => {
     const used = j.pins.filter((p) => p.type !== 'Unused').length;
     $('#ioSub').textContent = `${used} of ${j.pins.length} pins in use`;
@@ -628,6 +660,7 @@ if (page === 'settings') {
   function fill(j) {
     for (const [k, v] of Object.entries(j.values)) {
       const inp = form.elements[k]; if (!inp) continue;
+      if (inp.type === 'checkbox') { inp.checked = v >= 0.5; continue; }  // stored as 0 / 1
       inp.value = +v.toFixed(3);
       const [lo, hi] = j.limits[k] || [];
       if (lo != null) { inp.min = lo; inp.max = hi; }
@@ -638,7 +671,9 @@ if (page === 'settings') {
 
   form.onsubmit = async (e) => {
     e.preventDefault();
-    try { fill(await post('/api/settings', new URLSearchParams(new FormData(form)))); toast('Saved'); }
+    const body = new URLSearchParams(new FormData(form));
+    for (const c of form.querySelectorAll('input[type=checkbox][name]')) body.set(c.name, c.checked ? '1' : '0');
+    try { fill(await post('/api/settings', body)); toast('Saved'); }
     catch (err) { toast('Error: ' + err.message); }
   };
   $('#resetBtn').onclick = async (e) => {
@@ -664,7 +699,149 @@ if (page === 'settings') {
     }
   };
 
+  // Pressure profile buttons: label with the profile's name, open its editor.
+  const profBtns = $('#profBtns');
+  fetch('/api/profiles').then((r) => r.json()).then((j) => {
+    profBtns.querySelectorAll('button').forEach((b, i) => { b.textContent = j.profiles[i]?.name ?? b.textContent; });
+  }).catch(() => {});
+  profBtns.onclick = (e) => {
+    const b = e.target.closest('button[data-id]');
+    if (b) location.href = 'profile.html?id=' + b.dataset.id;
+  };
+
   const seg = $('#themeSeg');
   seg.querySelector(`[value=${getTheme()}]`).checked = true;
   seg.onchange = (e) => applyTheme(e.target.value);
+}
+
+// ---------- pressure profile editor ----------
+if (page === 'profile') {
+  const id = +new URLSearchParams(location.search).get('id');
+  const form = $('#profForm'), list = $('#pSteps'), addBtn = $('#addStep'), nameInp = $('#pName');
+  let lim = { steps: 8, name: 20, barMax: 11, timeMax: 120, reachedBar: 0.2 };
+  let prof = null, dirty = false;
+  const f1 = (v) => +(+v).toFixed(1);
+  const newStep = () => ({ endBar: 6, startBar: 2, timeS: 0, ramp: false, endAtBar: false, endAtTime: false });
+
+  const el = (tag, attrs = {}, kids = []) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'text') e.textContent = v; else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v);
+    }
+    e.append(...kids);
+    return e;
+  };
+  const num = (id, value, min, max, step) =>
+    el('input', { type: 'number', id, value, min, max, step, inputMode: 'decimal' });
+
+  // Plain-language description of what one step does.
+  function summary(s, last) {
+    const what = s.ramp ? `Jumps to ${f1(s.startBar)} bar and ramps to ${f1(s.endBar)} bar over ${f1(s.timeS)} s`
+                        : `Holds ${f1(s.endBar)} bar`;
+    const ends = [s.endAtBar && `it reaches ${f1(s.endBar)} bar`, s.endAtTime && `${f1(s.timeS)} s have passed`].filter(Boolean);
+    if (!ends.length) return `${what} until the shot ends.` + (last ? '' : ' Later steps never run.');
+    return `${what}, until ${ends.join(' or ')}${ends.length > 1 ? ', whichever is first' : ''}.`
+         + (last ? ` Then holds ${f1(s.endBar)} bar until the shot ends.` : '');
+  }
+
+  function renderSteps() {
+    list.replaceChildren(...prof.steps.map((s, i) => {
+      const last = i === prof.steps.length - 1;
+      const start = num(`s${i}start`, s.startBar, 0, lim.barMax, 0.1);
+      const end = num(`s${i}end`, s.endBar, 0, lim.barMax, 0.1);
+      const time = num(`s${i}time`, s.timeS, 0, lim.timeMax, 0.5);
+      const ramp = el('input', { type: 'checkbox', id: `s${i}ramp`, checked: s.ramp });
+      const atBar = el('input', { type: 'checkbox', id: `s${i}atBar`, checked: s.endAtBar });
+      const atTime = el('input', { type: 'checkbox', id: `s${i}atTime`, checked: s.endAtTime });
+      const sum = el('p', { className: 'psum' });
+      const remove = el('button', { type: 'button', className: 'small', text: 'Remove', disabled: prof.steps.length < 2 });
+      const sync = () => {
+        start.disabled = !s.ramp;
+        time.disabled = !(s.ramp || s.endAtTime);
+        sum.textContent = summary(s, last);
+      };
+      const bindNum = (inp, key) => { inp.oninput = () => { s[key] = inp.value === '' ? NaN : +inp.value; dirty = true; sync(); }; };
+      bindNum(start, 'startBar'); bindNum(end, 'endBar'); bindNum(time, 'timeS');
+      const bindChk = (inp, key) => { inp.onchange = () => { s[key] = inp.checked; dirty = true; sync(); }; };
+      bindChk(ramp, 'ramp'); bindChk(atBar, 'endAtBar'); bindChk(atTime, 'endAtTime');
+      remove.onclick = () => { prof.steps.splice(i, 1); dirty = true; renderSteps(); };
+      sync();
+      const field = (label, inp) => el('label', { className: 'field' }, [el('span', { text: label }), inp]);
+      return el('div', { className: 'pstep' }, [
+        el('div', { className: 'pstep-head' }, [el('h3', { text: `Step ${i + 1}` }), remove]),
+        el('label', { className: 'check' }, [ramp, ' Start Bar (jump to it, then ramp to End Bar over the Time)']),
+        el('div', { className: 'row3' }, [field('Start Bar', start), field('End Bar', end), field('Time (s)', time)]),
+        el('div', { className: 'pends', role: 'group', 'aria-label': `Step ${i + 1} ends` }, [
+          el('span', { text: 'Step ends' }),
+          el('label', { className: 'check' }, [atBar, ' At End Bar']),
+          el('label', { className: 'check' }, [atTime, ' At time']),
+        ]),
+        sum,
+      ]);
+    }));
+    addBtn.disabled = prof.steps.length >= lim.steps;
+    addBtn.textContent = prof.steps.length >= lim.steps ? `Add step (${lim.steps} at most)` : 'Add step';
+  }
+
+  function show(j) {
+    lim = j.limits || lim;
+    const p = j.profiles[id - 1];
+    prof = { name: p.name, steps: p.steps.map((s) => ({ ...s })) };
+    nameInp.value = prof.name;
+    $('#pTitle').textContent = prof.name;
+    document.title = `${prof.name} · Gaggia Guru`;
+    dirty = false;
+    renderSteps();
+  }
+
+  // Same rules as the firmware (pressure_profile.cpp); returns [message, field id] or null.
+  function check() {
+    const name = nameInp.value.trim();
+    if (!name) return ['Give the profile a name', 'pName'];
+    if (new TextEncoder().encode(name).length > lim.name) return [`Name is too long (${lim.name} characters at most)`, 'pName'];
+    const bar = (v) => Number.isFinite(v) && v >= 0 && v <= lim.barMax;
+    for (const [i, s] of prof.steps.entries()) {
+      const n = i + 1;
+      if (s.ramp && !bar(s.startBar)) return [`Step ${n}: Start Bar must be 0 to ${lim.barMax} bar`, `s${i}start`];
+      if (!bar(s.endBar)) return [`Step ${n}: End Bar must be 0 to ${lim.barMax} bar`, `s${i}end`];
+      if ((s.ramp || s.endAtTime) && !(s.timeS >= 0.1 && s.timeS <= lim.timeMax))
+        return [`Step ${n}: Time must be 0.1 to ${lim.timeMax} s for a ramp or "At time"`, `s${i}time`];
+    }
+    return null;
+  }
+
+  if (!(id >= 1 && id <= 3)) {
+    toast('Unknown profile'); form.hidden = true;
+  } else {
+    fetch('/api/profiles').then((r) => r.json()).then(show).catch(() => toast('Could not load the profile'));
+  }
+  nameInp.oninput = () => { dirty = true; };
+  addBtn.onclick = () => {
+    const prev = prof.steps[prof.steps.length - 1];
+    prof.steps.push({ ...newStep(), endBar: prev ? prev.endBar : 6 });
+    dirty = true;
+    renderSteps();
+    $(`#s${prof.steps.length - 1}end`)?.focus();
+  };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const bad = check();
+    if (bad) { toast(bad[0]); $('#' + bad[1])?.focus(); return; }
+    const body = {
+      name: nameInp.value.trim(),
+      steps: prof.steps.map((s) => ({ endBar: s.endBar, startBar: s.ramp ? s.startBar : s.endBar,
+                                      timeS: (s.ramp || s.endAtTime) ? s.timeS : 0,
+                                      ramp: s.ramp, endAtBar: s.endAtBar, endAtTime: s.endAtTime })),
+    };
+    try {
+      show(await post('/api/profiles', new URLSearchParams({ action: 'save', id, profile: JSON.stringify(body) })));
+      toast('Saved');
+    } catch (err) { toast('Error: ' + err.message); }
+  };
+  $('#pReset').onclick = async (e) => {
+    if (!armed(e.target)) return;
+    try { show(await post('/api/profiles', new URLSearchParams({ action: 'reset', id }))); toast('Profile reset'); }
+    catch (err) { toast('Error: ' + err.message); }
+  };
+  addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 }
