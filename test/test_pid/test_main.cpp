@@ -58,6 +58,23 @@ void test_feed_forward_limits_integral() {
   TEST_ASSERT_EQUAL_FLOAT(0.0f, q.output());
 }
 
+void test_d_filter_smooths_rate() {
+  Pid p = make(0, 0, 10);
+  p.setDFilter(0.5f);
+  p.setOutputLimits(-100, 100);                                 // let a negative D show in the output
+  p.update(0, 0, 1.0f);                                         // primes, no D
+  TEST_ASSERT_FLOAT_WITHIN(1e-4, -5.0f, p.update(0, 1, 1.0f));  // rate 1 -> filtered 0.5 -> D -5
+  TEST_ASSERT_FLOAT_WITHIN(1e-4, -5.0f, p.d());
+  p.update(0, 2, 1.0f);                                         // rate 1 -> filtered 0.75 -> D -7.5
+  TEST_ASSERT_FLOAT_WITHIN(1e-4, -7.5f, p.d());
+  p.update(0, 2, 1.0f);                                         // rate 0 -> filtered 0.375
+  TEST_ASSERT_FLOAT_WITHIN(1e-4, -3.75f, p.d());
+  p.reset();
+  p.update(0, 5, 1.0f);
+  p.update(0, 5, 1.0f);
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, p.d());  // reset clears the filter
+}
+
 void test_integral_accumulates() {
   Pid p = make(0, 1, 0);
   float out = 0;
@@ -114,6 +131,7 @@ int main() {
   RUN_TEST(test_terms_reported);
   RUN_TEST(test_feed_forward_added_and_clamped);
   RUN_TEST(test_feed_forward_limits_integral);
+  RUN_TEST(test_d_filter_smooths_rate);
   RUN_TEST(test_integral_accumulates);
   RUN_TEST(test_anti_windup_recovers_quickly);
   RUN_TEST(test_derivative_on_measurement_no_setpoint_kick);

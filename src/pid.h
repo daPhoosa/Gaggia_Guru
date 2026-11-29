@@ -3,6 +3,8 @@
 // Small PID controller.
 //  - Derivative acts on the measurement, so setpoint changes don't cause a kick.
 //  - Integral is clamped so the total output can't wind up past its limits.
+//  - Optional EMA low-pass on the derivative (setDFilter): D amplifies
+//    measurement noise, so it gets its own smoothing on top of the input filters.
 //  - Optional feed-forward: added to the output, and counted in the anti-windup
 //    clamp so the integral only covers what the feed-forward doesn't.
 class Pid {
@@ -12,12 +14,15 @@ class Pid {
     ki_ = ki;
     kd_ = kd;
   }
+  // EMA on the measured rate of change used by D, per update: (0, 1], 1 = off.
+  void setDFilter(float alpha) { dAlpha_ = (alpha > 0 && alpha <= 1) ? alpha : 1; }
   void setOutputLimits(float lo, float hi) {
     lo_ = lo;
     hi_ = hi;
   }
   void reset() {
     integral_ = 0;
+    rateFilt_ = 0;
     primed_ = false;
     lastFf_ = lastP_ = lastD_ = last_ = 0;
   }
@@ -35,7 +40,11 @@ class Pid {
     const float err = setpoint - measured;
     const float p = kp_ * err;
     float d = 0;
-    if (primed_) d = -kd_ * (measured - prevMeasured_) / dt;
+    if (primed_) {
+      // Filter the rate, not the D term, so a Kd change takes effect at once.
+      rateFilt_ += dAlpha_ * ((measured - prevMeasured_) / dt - rateFilt_);
+      d = -kd_ * rateFilt_;
+    }
     prevMeasured_ = measured;
     primed_ = true;
 
@@ -58,6 +67,7 @@ class Pid {
  private:
   float kp_ = 0, ki_ = 0, kd_ = 0;
   float lo_ = 0, hi_ = 100;
+  float dAlpha_ = 1, rateFilt_ = 0;
   float integral_ = 0, prevMeasured_ = 0, last_ = 0, lastFf_ = 0, lastP_ = 0, lastD_ = 0;
   bool primed_ = false;
 };

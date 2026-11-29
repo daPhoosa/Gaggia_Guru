@@ -35,6 +35,10 @@ void Logic::begin(uint32_t nowMs, bool coffeeSwRaw, bool steamSwRaw, uint32_t ze
   st_.steamSwitch = steamSw_;
   tempPid_.setOutputLimits(0, 100);
   pressPid_.setOutputLimits(0, 100);
+  static_assert(TEMP_D_EMA_ALPHA > 0 && TEMP_D_EMA_ALPHA <= 1, "TEMP_D_EMA_ALPHA must be in (0, 1]");
+  static_assert(PRESS_D_EMA_ALPHA > 0 && PRESS_D_EMA_ALPHA <= 1, "PRESS_D_EMA_ALPHA must be in (0, 1]");
+  tempPid_.setDFilter(TEMP_D_EMA_ALPHA);
+  pressPid_.setDFilter(PRESS_D_EMA_ALPHA);
   heaterWindowStart_ = hzWindowStart_ = nowMs;
   hzZcStart_ = zeroCrossCount;
   lastTcMs_ = nowMs - TC_READ_PERIOD_MS;  // first tick reads the thermocouple

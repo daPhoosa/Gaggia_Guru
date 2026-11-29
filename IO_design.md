@@ -231,13 +231,15 @@ current for an SSR to switch them reliably. All four use the same on-board drive
 - **Bus:** the hardware VSPI peripheral (Arduino `SPI`, mode 0) at 1 MHz
   (`TC_SPI_CLOCK_HZ`, chip max 5 MHz), so a 32-bit read takes about 32 µs. CS is driven by
   hand on GPIO 5. It reads every 200 ms; the chip converts in about 100 ms.
-- **Software filtering:** each good reading first goes through a running median
-  (`TEMP_MEDIAN_WINDOW` = 7 samples, odd, 1 = off). It removes spikes up to 3 samples
-  long and delays a real step by about 3 samples (0.6 s). Then it goes through an EMA low-pass
-  (`TEMP_EMA_ALPHA` = 0.1 per sample, about a 1.9 s time constant). The filtered value
+- **Software filtering:** each good reading can first go through a running median
+  (`TEMP_MEDIAN_WINDOW`, odd; currently 1 = off). A window of N removes spikes up to N/2
+  samples long and delays a real step by N/2 samples (0.4 s at 5). Then it goes through an
+  EMA low-pass (`TEMP_EMA_ALPHA` = 0.5 per sample, about a 0.29 s time constant). The filtered value
   feeds the PID, the dashboard and the heating check. It matters most for the PID's
   derivative term: with Kd = 30, a single 0.25 °C count of noise would otherwise kick the
-  heater by about 37 % for one cycle. The 155 °C over-temperature trip uses the raw reading,
+  heater by about 37 % for one cycle. On top of that, each PID smooths the rate of change its D term
+  uses with its own EMA (`TEMP_D_EMA_ALPHA` / `PRESS_D_EMA_ALPHA` = 0.1 per PID update: about
+  1.9 s for the boiler at 200 ms, 0.47 s for pressure at 50 ms). The 155 °C over-temperature trip uses the raw reading,
   so the filter never delays it. The filter restarts from the raw value after a sensor fault
   clears.
 - **CS on GPIO 5:** a strapping pin that must be HIGH at reset, which matches CS's idle
