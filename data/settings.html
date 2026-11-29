@@ -13,10 +13,13 @@
   <link rel="apple-touch-icon" href="icon-180.png">
 </head>
 <body data-page="settings">
-  <header class="bar">
-    <a class="back" href="/" aria-label="Back to dashboard">‹</a>
-    <h1>Settings</h1>
-    <span id="conn" class="pill off">offline</span>
+  <header class="bar center">
+    <div class="bar-side">
+      <a class="back" href="/" aria-label="Back to dashboard">‹</a>
+      <h1>Settings</h1>
+    </div>
+    <button type="submit" form="setForm" class="primary bar-save">Save</button>
+    <div class="bar-side end"><span id="conn" class="pill off">offline</span></div>
   </header>
 
   <main>
@@ -118,11 +121,9 @@
         <label class="check"><input type="checkbox" name="graphPressAlways"> Always Show Pressure in Graph</label>
         <p class="muted">When off, the pressure line only shows while brewing, together with the target line.</p>
       </section>
-
-      <button type="submit" class="primary">Save</button>
     </form>
 
-    <section class="card" style="margin-top:14px">
+    <section class="card">
       <h2>Appearance</h2>
       <p class="muted">Saved on this phone only.</p>
       <div class="seg" role="radiogroup" aria-label="Theme" id="themeSeg">

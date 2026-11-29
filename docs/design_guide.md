@@ -271,6 +271,12 @@ The plain `/update` fallback page in `web_server.cpp` is deliberately unstyled (
   one primary Save, and a separate "Reset profile" card using the two-tap confirm. Inputs
   that don't apply (Start Bar without the checkbox, Time with neither a ramp nor "At time")
   are disabled, not hidden, so the layout doesn't jump.
+- **Settings Save in the top bar:** the Settings page's one primary button (Save) sits in the
+  centre of the sticky top bar, so it is always in reach while scrolling the long form. The
+  bar becomes a 3-column grid (back arrow + title | Save | connection pill) with equal side
+  columns so the button stays centred; the title ellipsizes first on narrow phones. The
+  button is compact (44 px high, 16 px text) to keep the bar height. It submits the form
+  through `form="setForm"`, so Enter in a field still saves. There is no Save at the bottom.
 - **Device status performance rows:** "CPU load (est.)" (per core, from idle-time counting),
   "Control tick" (average and worst execution time over the last second) and "Control tick
   worst" (since boot, against the 50 ms period). Plain key/value rows in the text color,
@@ -308,6 +314,7 @@ Add any new symbol the UI needs to `--unicodes`, or it falls back to the system 
 
 | Date | Change |
 | --- | --- |
+| 2026-11-29 | Settings: Save moved from the bottom of the form to the centre of the top bar (still the page's one primary button); `.bar.center` 3-column top-bar layout. No new tokens. |
 | 2026-11-28 | Settings → Dashboard graph: "Always Show Pressure in Graph" checkbox (default on) with a muted note; when off the graph draws the pressure line only while brewing. No new tokens. |
 | 2026-11-28 | Dashboard: card renamed "Pressure Profile"; the "Used from the next shot." note is removed (the note now shows only while brewing: "Locked during the shot."). No new tokens. |
 | 2026-11-28 | Pressure profiles: dashboard "Pressure profile" card with a 4-way segmented control (Flat + three named profiles) and a note line; Machine Status "Profile" row; Settings → Pressure profiles card with three edit buttons; new `profile.html` editor (step blocks, checkboxes, summaries). Brew pressure card notes it is the Flat profile. No new tokens. |

@@ -71,6 +71,11 @@ code { font-size: .9em; }
 .bar h1 { flex: 1; margin: 0; font-size: 20px; font-weight: 600; white-space: nowrap;
           overflow: hidden; text-overflow: ellipsis; }
 .bar .logo { flex: none; display: block; width: 32px; height: 32px; }   /* dashboard only; decorative */
+/* top bar with a centred action (Settings Save): equal side columns keep the button centred */
+.bar.center { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.bar-side { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bar-side.end { justify-content: flex-end; }
+.bar-save { width: auto; min-height: 44px; margin-block: -2px; padding: 0 24px; font-size: 16px; }
 .back { color: inherit; text-decoration: none; font-size: 32px; line-height: 1; border-radius: 10px;
         width: 48px; height: 48px; margin: -6px 0 -6px -12px; display: grid; place-items: center; }
 /* connection: colored dot + text label */
