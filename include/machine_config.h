@@ -134,7 +134,7 @@
                                           // N/2 samples (e.g. 0.4 s at 5, 200 ms samples).
 #define TEMP_EMA_ALPHA               0.5f  // boiler temp low-pass per sample, (0, 1], 1 = off (~0.29 s time constant at 0.5, 200 ms);
                                           // feeds PID, display, heater check. Over-temp trip uses the raw reading.
-#define TEMP_D_EMA_ALPHA             0.1f  // boiler PID: low-pass on the D term's rate of change, per PID update
+#define TEMP_D_EMA_ALPHA             0.3f  // boiler PID: low-pass on the D term's rate of change, per PID update
                                           // (every 200 ms: ~1.9 s time constant at 0.1); (0, 1], 1 = off.
 #define PRESS_MEDIAN_WINDOW            7   // pressure median filter, odd number of samples (1 = off), one per control
                                           // tick. Runs before the EMA: removes spikes up to N/2 samples long (3 at 7),
@@ -142,6 +142,10 @@
 #define PRESS_EMA_ALPHA              0.1f  // pressure low-pass per control tick (~0.47 s time constant at 0.1, 50 ms);
                                           // (0, 1], 1 = off. Feeds pressure PID, dashboard, IO Status.
 #define PRESS_D_EMA_ALPHA            0.1f  // pressure PID: same, per control tick (50 ms: ~0.47 s at 0.1).
+#define TEMP_I_LIMIT_PCT            15.0f  // boiler PID anti-windup band: I is limited so P + I + D stays within
+                                          // +/- this % of heater power (FF not counted; held at 0 if P + D alone is
+                                          // outside). E.g. P = +10 -> I from -30 to +10. Output still clamped 0-100 %.
+#define PRESS_I_LIMIT_PCT           50.0f  // pressure PID: same, % of pump power.
 #define HEATER_WINDOW_MS           1000UL  // time-proportioning window for the SSR
 #define SWITCH_DEBOUNCE_TICKS          2   // consecutive equal samples to accept a switch change
 #define CONTROL_WDT_TIMEOUT_S          3   // control task watchdog -> panic reboot (loads OFF)

@@ -2,7 +2,12 @@
 
 // Small PID controller.
 //  - Derivative acts on the measurement, so setpoint changes don't cause a kick.
-//  - Integral is clamped so the total output can't wind up past its limits.
+//  - Anti-windup on the integral, one of two rules:
+//      default: I may only use the room FF, P and D leave inside the output limits;
+//      setIntegralLimit(L): I is kept so that P + I + D stays within +/- L
+//        (I between -L - (P + D) and +L - (P + D); feed-forward not counted).
+//    Either way, if P + D (+ FF) alone is already past a bound, I is held at 0
+//    rather than pushed to the opposite sign.
 //  - Optional EMA low-pass on the derivative (setDFilter): D amplifies
 //    measurement noise, so it gets its own smoothing on top of the input filters.
 //  - Optional feed-forward: added to the output, and counted in the anti-windup
@@ -16,6 +21,11 @@ class Pid {
   }
   // EMA on the measured rate of change used by D, per update: (0, 1], 1 = off.
   void setDFilter(float alpha) { dAlpha_ = (alpha > 0 && alpha <= 1) ? alpha : 1; }
+  // Band rule (see above), in output units. Replaces the output-room rule.
+  void setIntegralLimit(float lim) {
+    iLim_ = lim >= 0 ? lim : 0;
+    iBand_ = true;
+  }
   void setOutputLimits(float lo, float hi) {
     lo_ = lo;
     hi_ = hi;
@@ -49,8 +59,9 @@ class Pid {
     primed_ = true;
 
     integral_ += ki_ * err * dt;
-    // Anti-windup: keep the integral term within what's useful for the output.
-    const float iMax = hi_ - (ff + p + d), iMin = lo_ - (ff + p + d);
+    // Anti-windup (see the class comment).
+    const float iMax = iBand_ ? iLim_ - (p + d) : hi_ - (ff + p + d);
+    const float iMin = iBand_ ? -iLim_ - (p + d) : lo_ - (ff + p + d);
     if (integral_ > iMax) integral_ = iMax > 0 ? iMax : 0;
     if (integral_ < iMin) integral_ = iMin < 0 ? iMin : 0;
 
@@ -68,6 +79,8 @@ class Pid {
   float kp_ = 0, ki_ = 0, kd_ = 0;
   float lo_ = 0, hi_ = 100;
   float dAlpha_ = 1, rateFilt_ = 0;
+  float iLim_ = 0;
+  bool iBand_ = false;
   float integral_ = 0, prevMeasured_ = 0, last_ = 0, lastFf_ = 0, lastP_ = 0, lastD_ = 0;
   bool primed_ = false;
 };

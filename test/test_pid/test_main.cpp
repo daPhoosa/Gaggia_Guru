@@ -58,6 +58,37 @@ void test_feed_forward_limits_integral() {
   TEST_ASSERT_EQUAL_FLOAT(0.0f, q.output());
 }
 
+// Band rule: P + I + D kept within +/- L, FF not counted.
+void test_integral_band_follows_p() {
+  // Below target, P = +10 (Kp 1, error 10): I from -30 to +10.
+  Pid p = make(1, 1, 0);
+  p.setIntegralLimit(20);
+  for (int i = 0; i < 1000; ++i) p.update(100, 90, 1.0f);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3, 10.0f, p.i());
+  // Above target, P = -10: I goes negative, down to -10 (P + I = -20).
+  for (int i = 0; i < 1000; ++i) p.update(100, 110, 1.0f);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3, -10.0f, p.i());
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, p.output());  // output still clamped at 0 %
+}
+
+void test_integral_band_ignores_ff() {
+  // FF = 50 doesn't use up the band: with P = -10 the I term still reaches -10.
+  Pid p = make(1, 1, 0);
+  p.setIntegralLimit(20);
+  for (int i = 0; i < 1000; ++i) p.update(100, 110, 1.0f, 50);
+  TEST_ASSERT_FLOAT_WITHIN(1e-3, -10.0f, p.i());
+  TEST_ASSERT_FLOAT_WITHIN(1e-3, 30.0f, p.output());  // 50 - 10 - 10
+}
+
+void test_integral_band_holds_zero_when_p_outside() {
+  // Warm-up: P = +90 is past the +20 band, so I stays at 0 (not forced negative).
+  Pid p = make(9, 1, 0);
+  p.setIntegralLimit(20);
+  for (int i = 0; i < 100; ++i) p.update(100, 90, 1.0f);
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, p.i());
+  TEST_ASSERT_EQUAL_FLOAT(90.0f, p.output());
+}
+
 void test_d_filter_smooths_rate() {
   Pid p = make(0, 0, 10);
   p.setDFilter(0.5f);
@@ -131,6 +162,9 @@ int main() {
   RUN_TEST(test_terms_reported);
   RUN_TEST(test_feed_forward_added_and_clamped);
   RUN_TEST(test_feed_forward_limits_integral);
+  RUN_TEST(test_integral_band_follows_p);
+  RUN_TEST(test_integral_band_ignores_ff);
+  RUN_TEST(test_integral_band_holds_zero_when_p_outside);
   RUN_TEST(test_d_filter_smooths_rate);
   RUN_TEST(test_integral_accumulates);
   RUN_TEST(test_anti_windup_recovers_quickly);

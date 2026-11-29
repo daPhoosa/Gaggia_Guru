@@ -204,8 +204,12 @@ Each active line must be:
 - **Feed-forward** (Settings, all default 0 = off): a heater power added to the boiler PID
   for its steady heat loss, **Brew FF** in coffee mode and **Steam FF** in steam / hot water
   (0–100 %), and a pump power added while brewing of **FF % per bar** × the pressure target
-  (0–20 %/bar). The anti-windup clamp counts the feed-forward, so the integral only makes up
-  the difference (and can go negative if the FF is too high).
+  (0–20 %/bar). Anti-windup: the I term is limited so that P + I + D stays within
+  ±`TEMP_I_LIMIT_PCT` (boiler, 20 %) / ±`PRESS_I_LIMIT_PCT` (pressure, 50 %) in
+  machine_config.h; the feed-forward isn't counted. For example with a 20 % band, P = +10
+  lets I range from −30 to +10 and P = −10 from −10 to +30, so I can go negative after an
+  overshoot. If P + D alone is outside the band (e.g. during warm-up) I is held at 0. The
+  output is still clamped to 0–100 %.
 - **Lights:** the active mode's light comes on once the temperature is within ± the **Ready
   band** of its target, then stays on (overshoot included) until it drops more than the band
   below the target (setting, default 3 °C, range 0.5 to 10 °C; one band for both lights).

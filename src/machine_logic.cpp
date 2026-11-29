@@ -37,6 +37,10 @@ void Logic::begin(uint32_t nowMs, bool coffeeSwRaw, bool steamSwRaw, uint32_t ze
   pressPid_.setOutputLimits(0, 100);
   static_assert(TEMP_D_EMA_ALPHA > 0 && TEMP_D_EMA_ALPHA <= 1, "TEMP_D_EMA_ALPHA must be in (0, 1]");
   static_assert(PRESS_D_EMA_ALPHA > 0 && PRESS_D_EMA_ALPHA <= 1, "PRESS_D_EMA_ALPHA must be in (0, 1]");
+  static_assert(TEMP_I_LIMIT_PCT >= 0 && TEMP_I_LIMIT_PCT <= 100, "TEMP_I_LIMIT_PCT must be 0-100");
+  static_assert(PRESS_I_LIMIT_PCT >= 0 && PRESS_I_LIMIT_PCT <= 100, "PRESS_I_LIMIT_PCT must be 0-100");
+  tempPid_.setIntegralLimit(TEMP_I_LIMIT_PCT);
+  pressPid_.setIntegralLimit(PRESS_I_LIMIT_PCT);
   tempPid_.setDFilter(TEMP_D_EMA_ALPHA);
   pressPid_.setDFilter(PRESS_D_EMA_ALPHA);
   heaterWindowStart_ = hzWindowStart_ = nowMs;
