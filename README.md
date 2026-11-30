@@ -179,7 +179,7 @@ Each active line must be:
   closing the page stops it at once). All safety faults stay active; the manual heater is
   held off above 150 °C (2 °C hysteresis) and the pump stops after 120 s until toggled off
   and on. Leaving the test with the Coffee switch on does not start a shot: it must be cycled.
-- **Brew Temp Offset** (default 7 °C, range -10 to 20 °C): how much hotter the boiler
+- **Brew Temp Offset** (default 15 °C, range -10 to 20 °C): how much hotter the boiler
   thermocouple reads than the water at the portafilter. The Coffee setting (default 93 °C) is
   the water temperature; in coffee mode the heater PID aims for Coffee + offset and the
   dashboard shows thermocouple − offset, so the reading compares directly with the target.
@@ -189,7 +189,7 @@ Each active line must be:
   dashboard's Thermocouple row shows the raw reading and target.
 
 - **Dashboard graph pressure line:** Settings → Dashboard graph → "Always Show Pressure in
-  Graph" (default on). Off, the pressure line is drawn only while brewing, like the target line.
+  Graph" (default off). Off, the pressure line is drawn only while brewing, like the target line.
 - **Pressure profiles** (dashboard picker under the Machine graph: Flat, Profile 1–3; saved,
   locked while brewing, used from the next shot). Flat holds the Brew pressure setting as
   before. Each profile (edited from Settings → Pressure profiles) has a name (20 characters)
@@ -201,18 +201,18 @@ Each active line must be:
   its profile even if it is edited meanwhile; the pump feed-forward and the graph's target
   line follow the profile target. Defaults: one 6 bar step, no time limit. Stored in NVS
   separately from the settings, so Settings → Reset to defaults keeps them.
-- **Feed-forward** (Settings, all default 0 = off): a heater power added to the boiler PID
+- **Feed-forward** (Settings; defaults Brew FF 1 %, Steam FF 3 %, pump 0 = off): a heater power added to the boiler PID
   for its steady heat loss, **Brew FF** in coffee mode and **Steam FF** in steam / hot water
   (0–100 %), and a pump power added while brewing of **FF % per bar** × the pressure target
   (0–20 %/bar). Anti-windup: the I term is limited so that P + I + D stays within
-  ±`TEMP_I_LIMIT_PCT` (boiler, 30 %) / ±`PRESS_I_LIMIT_PCT` (pressure, 50 %) in
-  machine_config.h; the feed-forward isn't counted. For example with a 30 % band, P = +10
-  lets I range from −40 to +20 and P = −10 from −20 to +40, so I can go negative after an
+  ±`TEMP_I_LIMIT_PCT` (boiler, 50 %) / ±`PRESS_I_LIMIT_PCT` (pressure, 50 %) in
+  machine_config.h; the feed-forward isn't counted. For example with a 50 % band, P = +10
+  lets I range from −60 to +40 and P = −10 from −40 to +60, so I can go negative after an
   overshoot. If P + D alone is outside the band (e.g. during warm-up) I is held at 0. The
   output is still clamped to 0–100 %.
 - **Lights:** the active mode's light comes on once the temperature is within ± the **Ready
   band** of its target, then stays on (overshoot included) until it drops more than the band
-  below the target (setting, default 3 °C, range 0.5 to 10 °C; one band for both lights).
+  below the target (setting, default 4 °C, range 0.5 to 10 °C; one band for both lights).
   Switching from steam to coffee, the Coffee light waits for the boiler to cool into the band.
   Both blink on a fault.
 - **Coffee switch arming:** if the Coffee switch is on at power-up (or after an update),

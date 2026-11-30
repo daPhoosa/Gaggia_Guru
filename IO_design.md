@@ -422,6 +422,7 @@ Do this with the **heater disconnected** or the boiler empty until step 6.
    "open circuit" fault, then power-cycle.
 5. With mains on, the dashboard **Mains** reading should show about 60 Hz. Test the pump
    and valve briefly with water in the tank.
-6. Reconnect the heater. Watch the first warm-up to 107 °C and tune the PID gains on the
+6. Reconnect the heater. Watch the first warm-up to 108 °C (default Coffee 93 °C +
+   Brew Temp Offset 15 °C at the thermocouple) and tune the PID gains on the
    **Settings** page if it overshoots.
 7. Check the pressure reading against a portafilter pressure gauge.

@@ -388,6 +388,7 @@ void test_heater_time_proportioning() {
   s.cfg.tempKp = 10;  // 10 %/C, no I/D: 5 C below setpoint -> 50 %
   s.cfg.tempKi = 0;
   s.cfg.tempKd = 0;
+  s.cfg.tempFfBrewPct = 0;  // P only
   s.tempC = kCoffeeBoilerC - 5;
   s.begin();
   s.run(HEATER_WINDOW_MS);  // settle into window alignment
@@ -797,6 +798,7 @@ void test_brew_offset_in_coffee_mode() {
   s.cfg.tempKp = 10;
   s.cfg.tempKi = 0;
   s.cfg.tempKd = 0;
+  s.cfg.tempFfBrewPct = 0;  // P only
   s.cfg.coffeeTempC = 95;
   s.cfg.brewTempOffsetC = 10;
   s.tempC = 100;  // shows 90, PID target 105
@@ -818,6 +820,7 @@ void test_brew_bias_raises_pid_target_only_while_brewing() {
   s.cfg.tempKp = 10;
   s.cfg.tempKi = 0;
   s.cfg.tempKd = 0;
+  s.cfg.tempFfBrewPct = 0;  // P only
   s.tempC = kCoffeeBoilerC - 5;
   s.begin();
   s.step();
@@ -837,7 +840,7 @@ void test_brew_bias_raises_pid_target_only_while_brewing() {
 
 void test_brew_offset_ready_light_uses_offset_target() {
   Sim s;
-  s.tempC = DEFAULT_COFFEE_TEMP_C;  // shown temp would be 7 C low
+  s.tempC = DEFAULT_COFFEE_TEMP_C;  // shown temp would be one offset low
   s.begin();
   s.step();
   TEST_ASSERT_FALSE(s.out.coffeeLight);

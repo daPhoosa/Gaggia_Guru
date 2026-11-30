@@ -12,42 +12,43 @@
 // Brew Temp Offset: how much hotter the boiler thermocouple reads than the
 // water at the portafilter. Coffee mode: PID target = coffee temp + offset and
 // the dashboard shows thermocouple - offset. Steam / hot water ignore it.
-#define DEFAULT_READY_BAND_C        3.0f   // coffee / steam light: on once within +/- this of the setpoint, off below setpoint - this
+#define DEFAULT_READY_BAND_C        4.0f   // coffee / steam light: on once within +/- this of the setpoint, off below setpoint - this
 // While BREWING (pump running), the heater PID aims this much above the boiler
 // target to make up for the cold water coming in. PID only: the shown target and
 // the ready light keep using the Coffee setting.
 #define BREW_TEMP_BIAS_C            1.0f
-#define DEFAULT_BREW_TEMP_OFFSET_C  7.0f
-#define DEFAULT_STEAM_TEMP_C      145.0f
+#define DEFAULT_BREW_TEMP_OFFSET_C 15.0f
+#define DEFAULT_STEAM_TEMP_C      146.0f
 #define DEFAULT_BREW_PRESSURE_BAR   6.0f
 
-// Boiler temperature PID (output = heater duty 0-100 %). Starting values only;
-// tune on the machine. D acts on the measurement (no kick on setpoint change).
-#define DEFAULT_TEMP_KP            6.0f    // % per degC
-#define DEFAULT_TEMP_KI            0.3f    // % per degC*s
-#define DEFAULT_TEMP_KD           30.0f    // % per degC/s
+// Boiler temperature PID (output = heater duty 0-100 %). Tuned on the machine
+// (2026-11-30). D acts on the measurement (no kick on setpoint change).
+#define DEFAULT_TEMP_KP           11.0f    // % per degC
+#define DEFAULT_TEMP_KI            0.5f    // % per degC*s
+#define DEFAULT_TEMP_KD           70.0f    // % per degC/s
 
 // Brew pressure PID (output = pump power 0-100 %).
-#define DEFAULT_PRESS_KP          10.0f    // % per bar
-#define DEFAULT_PRESS_KI           8.0f    // % per bar*s
+#define DEFAULT_PRESS_KP          50.0f    // % per bar
+#define DEFAULT_PRESS_KI          25.0f    // % per bar*s
 #define DEFAULT_PRESS_KD           0.0f    // % per bar/s
 // Feed-forward, added to the PID output (0 = off). Heater: fixed duty for the
 // boiler's steady heat loss, one for coffee mode, one for steam / hot water.
 // Pump: % per bar of pressure target while brewing.
-#define DEFAULT_TEMP_FF_BREW_PCT   0.0f    // %
-#define DEFAULT_TEMP_FF_STEAM_PCT  0.0f    // %
+#define DEFAULT_TEMP_FF_BREW_PCT   1.0f    // %
+#define DEFAULT_TEMP_FF_STEAM_PCT  3.0f    // %
 #define DEFAULT_PRESS_FF_PCT_PER_BAR 0.0f  // % per bar
 
 // Dashboard graph time window (seconds of history shown).
 #define DEFAULT_GRAPH_WINDOW_S     60.0f
-// Dashboard graph temperature axis (fixed, °C). Max covers SAFETY_MAX_TEMP_C.
-#define DEFAULT_GRAPH_TEMP_MIN_C   10.0f
-#define DEFAULT_GRAPH_TEMP_MAX_C  160.0f
+// Dashboard graph temperature axis (fixed, °C). Brew to steam range; the
+// SAFETY_MAX_TEMP_C trip point is above it and clipped at the top edge.
+#define DEFAULT_GRAPH_TEMP_MIN_C   60.0f
+#define DEFAULT_GRAPH_TEMP_MAX_C  150.0f
 // Dashboard graph pressure axis (fixed, bar). Default = sensor full scale.
 #define DEFAULT_GRAPH_PRESS_MIN_BAR  0.0f
 #define DEFAULT_GRAPH_PRESS_MAX_BAR 12.0f
 // Dashboard graph pressure line: 1 = always, 0 = only while brewing (with the target line).
-#define DEFAULT_GRAPH_PRESS_ALWAYS   1.0f
+#define DEFAULT_GRAPH_PRESS_ALWAYS   0.0f
 
 // Allowed ranges for user settings (the API rejects values outside these).
 #define LIMIT_COFFEE_TEMP_MIN      80.0f
@@ -142,9 +143,9 @@
 #define PRESS_EMA_ALPHA              0.1f  // pressure low-pass per control tick (~0.47 s time constant at 0.1, 50 ms);
                                           // (0, 1], 1 = off. Feeds pressure PID, dashboard, IO Status.
 #define PRESS_D_EMA_ALPHA            0.1f  // pressure PID: same, per control tick (50 ms: ~0.47 s at 0.1).
-#define TEMP_I_LIMIT_PCT            30.0f  // boiler PID anti-windup band: I is limited so P + I + D stays within
+#define TEMP_I_LIMIT_PCT            50.0f  // boiler PID anti-windup band: I is limited so P + I + D stays within
                                           // +/- this % of heater power (FF not counted; held at 0 if P + D alone is
-                                          // outside). E.g. P = +10 -> I from -40 to +20. Output still clamped 0-100 %.
+                                          // outside). E.g. P = +10 -> I from -60 to +40. Output still clamped 0-100 %.
 #define PRESS_I_LIMIT_PCT           50.0f  // pressure PID: same, % of pump power.
 #define HEATER_WINDOW_MS           1000UL  // time-proportioning window for the SSR
 #define SWITCH_DEBOUNCE_TICKS          2   // consecutive equal samples to accept a switch change

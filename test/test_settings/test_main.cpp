@@ -21,24 +21,19 @@ void test_defaults_are_valid() {
 void test_default_values() {
   MachineSettings d = defaults();
   TEST_ASSERT_EQUAL_FLOAT(93.0f, d.coffeeTempC);
-  TEST_ASSERT_EQUAL_FLOAT(7.0f, d.brewTempOffsetC);
-  TEST_ASSERT_EQUAL_FLOAT(3.0f, d.readyBandC);
-  TEST_ASSERT_EQUAL_FLOAT(0.0f, d.tempFfBrewPct);  // feed-forward off by default
-  TEST_ASSERT_EQUAL_FLOAT(0.0f, d.tempFfSteamPct);
-  TEST_ASSERT_EQUAL_FLOAT(0.0f, d.pressFfPctPerBar);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f, d.graphPressAlways);  // current graph behaviour
+  TEST_ASSERT_EQUAL_FLOAT(15.0f, d.brewTempOffsetC);
+  TEST_ASSERT_EQUAL_FLOAT(4.0f, d.readyBandC);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, d.tempFfBrewPct);
+  TEST_ASSERT_EQUAL_FLOAT(3.0f, d.tempFfSteamPct);
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, d.pressFfPctPerBar);  // pump feed-forward off
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, d.graphPressAlways);  // pressure line only while brewing
   TEST_ASSERT_EQUAL_FLOAT(DEFAULT_STEAM_TEMP_C, d.steamTempC);
   TEST_ASSERT_EQUAL_FLOAT(DEFAULT_BREW_PRESSURE_BAR, d.brewPressureBar);
   TEST_ASSERT_EQUAL_FLOAT(DEFAULT_GRAPH_WINDOW_S, d.graphWindowS);
-  TEST_ASSERT_EQUAL_FLOAT(10.0f, d.graphTempMinC);
-  TEST_ASSERT_EQUAL_FLOAT(160.0f, d.graphTempMaxC);
+  TEST_ASSERT_EQUAL_FLOAT(60.0f, d.graphTempMinC);
+  TEST_ASSERT_EQUAL_FLOAT(150.0f, d.graphTempMaxC);
   TEST_ASSERT_EQUAL_FLOAT(0.0f, d.graphPressMinBar);
   TEST_ASSERT_EQUAL_FLOAT(12.0f, d.graphPressMaxBar);
-}
-
-void test_graph_axis_covers_safety_trip() {
-  // The over-temperature fault point should be visible on the default graph.
-  TEST_ASSERT_TRUE(DEFAULT_GRAPH_TEMP_MAX_C >= SAFETY_MAX_TEMP_C);
 }
 
 void test_validate_graph_axis_span() {
@@ -148,7 +143,6 @@ int main() {
   RUN_TEST(test_set_field_rejects_unknown_key);
   RUN_TEST(test_validate_rejects_nan_and_range);
   RUN_TEST(test_get_set_by_field);
-  RUN_TEST(test_graph_axis_covers_safety_trip);
   RUN_TEST(test_validate_graph_axis_span);
   RUN_TEST(test_validate_graph_pressure_span);
   return UNITY_END();

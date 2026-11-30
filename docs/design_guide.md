@@ -224,11 +224,11 @@ The plain `/update` fallback page in `web_server.cpp` is deliberately unstyled (
   the value style with "pin V · raw code" underneath in text-secondary; unused inputs show
   only the pin voltage with the raw code underneath, and are dimmed like unused GPIOs. The
   filter chips apply to both lists (used inputs count as Analog).
-- **Machine graph °C axis** is fixed (Settings → Dashboard graph, default 10–160 °C, so the
-  155 °C over-temperature trip stays in view). The **bar axis** is set the same way (default
+- **Machine graph °C axis** is fixed (Settings → Dashboard graph, default 60–150 °C, brew to
+  steam; the 155 °C over-temperature trip is above it and clips at the top edge). The **bar axis** is set the same way (default
   0–12 bar, the sensor's full scale). Both are split into 6 divisions so they share gridlines.
   Readings outside either range are clipped at the plot edge. "Always Show Pressure in Graph"
-  (checkbox under the axis fields, on by default) keeps the pressure line drawn all the time;
+  (checkbox under the axis fields, off by default) keeps the pressure line drawn all the time;
   off, it is drawn only for samples taken while brewing, the same stretch as the dashed target
   line. The bar axis and legend stay either way.
 - **Brew temperature reading:** in coffee mode (`IDLE`, `BREWING`) the hero reading,
@@ -314,6 +314,7 @@ Add any new symbol the UI needs to `--unicodes`, or it falls back to the system 
 
 | Date | Change |
 | --- | --- |
+| 2026-11-30 | Factory defaults changed to the tuned values: graph °C axis 60–150 °C (the 155 °C trip is no longer in view by default), "Always Show Pressure in Graph" off. No layout or token changes. |
 | 2026-11-29 | Pressure profile editor: "Import / export" card between Save and the Default card, same layout as the Settings one (muted note, Export / Import secondary buttons in `.row2`). Import only fills the editor; Save stays the one primary action. No new tokens. |
 | 2026-11-29 | Settings: "Import / export" card above Factory defaults, with a muted note and Export / Import as two secondary buttons side by side (`.row2`). Import only fills the form; Save stays the one primary action. No new tokens. |
 | 2026-11-29 | Settings: Save moved from the bottom of the form to the centre of the top bar (still the page's one primary button); `.bar.center` 3-column top-bar layout. No new tokens. |
