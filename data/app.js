@@ -657,7 +657,9 @@ if (page === 'test') {
 // ---------- Settings page ----------
 if (page === 'settings') {
   const form = $('#setForm');
+  let saved = null;  // values last loaded from / saved to the machine (what Export writes)
   function fill(j) {
+    saved = j.values;
     for (const [k, v] of Object.entries(j.values)) {
       const inp = form.elements[k]; if (!inp) continue;
       if (inp.type === 'checkbox') { inp.checked = v >= 0.5; continue; }  // stored as 0 / 1
@@ -680,6 +682,41 @@ if (page === 'settings') {
     if (!armed(e.target)) return;
     try { fill(await post('/api/settings/reset')); toast('Defaults restored'); }
     catch (err) { toast('Error: ' + err.message); }
+  };
+
+  // Import / export: a JSON file {"app","type","version","settings":{key: number}} of the
+  // form's settings. Export writes the saved values; Import only fills the form (Save applies,
+  // and the firmware validates as usual). Keys that aren't form fields are ignored.
+  $('#exportBtn').onclick = () => {
+    if (!saved) { toast('Settings not loaded yet'); return; }
+    const settings = {};
+    for (const [k, v] of Object.entries(saved)) if (form.elements[k]) settings[k] = +(+v).toPrecision(6);
+    const file = { app: 'Gaggia Guru', type: 'settings', version: 1, exported: new Date().toISOString(), settings };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + '\n'], { type: 'application/json' }));
+    a.download = `gaggia-guru-settings-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const importFile = $('#importFile');
+  $('#importBtn').onclick = () => { importFile.value = ''; importFile.click(); };
+  importFile.onchange = async () => {
+    const f = importFile.files[0]; if (!f) return;
+    let obj;
+    try { obj = JSON.parse(await f.text()); } catch { toast('Not a valid JSON file'); return; }
+    const src = obj && typeof obj.settings === 'object' ? obj.settings : obj;
+    if (!src || typeof src !== 'object' || Array.isArray(src)) { toast('No settings in this file'); return; }
+    let n = 0;
+    for (const [k, v] of Object.entries(src)) {
+      const inp = form.elements[k];
+      if (!inp || typeof v !== 'number' && typeof v !== 'boolean') continue;
+      if (inp.type === 'checkbox') inp.checked = +v >= 0.5;
+      else inp.value = +(+v).toFixed(3);
+      ++n;
+    }
+    if (!n) { toast('No settings in this file'); return; }
+    form.reportValidity();  // flags any value outside its range
+    toast(`Imported ${n} setting${n === 1 ? '' : 's'}. Tap Save to apply.`);
   };
 
   // Live PID terms (% of output) under each gain; dashes while that PID isn't running.
@@ -719,7 +756,7 @@ if (page === 'profile') {
   const id = +new URLSearchParams(location.search).get('id');
   const form = $('#profForm'), list = $('#pSteps'), addBtn = $('#addStep'), nameInp = $('#pName');
   let lim = { steps: 8, name: 20, barMax: 11, timeMax: 120, reachedBar: 0.2 };
-  let prof = null, dirty = false;
+  let prof = null, saved = null, dirty = false;  // saved = profile as stored on the machine (Export)
   const f1 = (v) => +(+v).toFixed(1);
   const newStep = () => ({ endBar: 6, startBar: 2, timeS: 0, ramp: false, endAtBar: false, endAtTime: false });
 
@@ -786,6 +823,7 @@ if (page === 'profile') {
   function show(j) {
     lim = j.limits || lim;
     const p = j.profiles[id - 1];
+    saved = p;
     prof = { name: p.name, steps: p.steps.map((s) => ({ ...s })) };
     nameInp.value = prof.name;
     $('#pTitle').textContent = prof.name;
@@ -844,4 +882,41 @@ if (page === 'profile') {
     catch (err) { toast('Error: ' + err.message); }
   };
   addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+
+  // Import / export: a JSON file {"app","type":"profile","version","profile":{name, steps}}.
+  // Export writes the saved profile; Import only fills the editor (Save checks and applies).
+  $('#pExport').onclick = () => {
+    if (!saved) { toast('Profile not loaded yet'); return; }
+    const r = (v) => +(+v).toPrecision(6);
+    const profile = { name: saved.name, steps: saved.steps.map((s) => ({
+      endBar: r(s.endBar), startBar: r(s.startBar), timeS: r(s.timeS),
+      ramp: !!s.ramp, endAtBar: !!s.endAtBar, endAtTime: !!s.endAtTime })) };
+    const file = { app: 'Gaggia Guru', type: 'profile', version: 1, exported: new Date().toISOString(), profile };
+    const slug = saved.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `profile-${id}`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + '\n'], { type: 'application/json' }));
+    a.download = `gaggia-guru-profile-${slug}.json`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const importFile = $('#pImportFile');
+  $('#pImport').onclick = () => { if (!prof) return; importFile.value = ''; importFile.click(); };
+  importFile.onchange = async () => {
+    const f = importFile.files[0]; if (!f) return;
+    let obj;
+    try { obj = JSON.parse(await f.text()); } catch { toast('Not a valid JSON file'); return; }
+    const p = obj && typeof obj.profile === 'object' ? obj.profile : obj;
+    if (!p || !Array.isArray(p.steps)) { toast('No pressure profile in this file'); return; }
+    if (p.steps.length < 1 || p.steps.length > lim.steps) { toast(`A profile needs 1 to ${lim.steps} steps`); return; }
+    const n = (v) => (typeof v === 'number' ? v : NaN);
+    prof.steps = p.steps.map((s) => ({ ...newStep(), ...(s && typeof s === 'object' ? {
+      endBar: n(s.endBar), startBar: s.startBar == null ? 0 : n(s.startBar), timeS: s.timeS == null ? 0 : n(s.timeS),
+      ramp: !!s.ramp, endAtBar: !!s.endAtBar, endAtTime: !!s.endAtTime } : { endBar: NaN }) }));
+    if (typeof p.name === 'string') nameInp.value = p.name;
+    dirty = true;
+    renderSteps();
+    const bad = check();  // show the first problem now rather than on Save
+    if (bad) { toast('Imported, but ' + bad[0].charAt(0).toLowerCase() + bad[0].slice(1)); $('#' + bad[1])?.focus(); }
+    else toast('Imported. Tap Save to apply.');
+  };
 }

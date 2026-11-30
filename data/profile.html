@@ -37,6 +37,16 @@
     </form>
 
     <section class="card" style="margin-top:14px">
+      <h2>Import / export</h2>
+      <p class="muted">Export downloads this profile's saved name and steps as a JSON file. Import fills the editor from such a file; tap Save to apply.</p>
+      <div class="row2">
+        <button type="button" id="pExport">Export</button>
+        <button type="button" id="pImport">Import</button>
+      </div>
+      <input type="file" id="pImportFile" accept=".json,application/json" hidden>
+    </section>
+
+    <section class="card">
       <h2>Default</h2>
       <p class="muted">Replaces this profile with one 6 bar step and no time limit, and its default name.</p>
       <button id="pReset" class="danger">Reset profile</button>

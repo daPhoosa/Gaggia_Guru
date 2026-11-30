@@ -314,6 +314,8 @@ Add any new symbol the UI needs to `--unicodes`, or it falls back to the system 
 
 | Date | Change |
 | --- | --- |
+| 2026-11-29 | Pressure profile editor: "Import / export" card between Save and the Default card, same layout as the Settings one (muted note, Export / Import secondary buttons in `.row2`). Import only fills the editor; Save stays the one primary action. No new tokens. |
+| 2026-11-29 | Settings: "Import / export" card above Factory defaults, with a muted note and Export / Import as two secondary buttons side by side (`.row2`). Import only fills the form; Save stays the one primary action. No new tokens. |
 | 2026-11-29 | Settings: Save moved from the bottom of the form to the centre of the top bar (still the page's one primary button); `.bar.center` 3-column top-bar layout. No new tokens. |
 | 2026-11-28 | Settings → Dashboard graph: "Always Show Pressure in Graph" checkbox (default on) with a muted note; when off the graph draws the pressure line only while brewing. No new tokens. |
 | 2026-11-28 | Dashboard: card renamed "Pressure Profile"; the "Used from the next shot." note is removed (the note now shows only while brewing: "Locked during the shot."). No new tokens. |

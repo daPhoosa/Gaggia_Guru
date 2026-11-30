@@ -142,9 +142,9 @@
 #define PRESS_EMA_ALPHA              0.1f  // pressure low-pass per control tick (~0.47 s time constant at 0.1, 50 ms);
                                           // (0, 1], 1 = off. Feeds pressure PID, dashboard, IO Status.
 #define PRESS_D_EMA_ALPHA            0.1f  // pressure PID: same, per control tick (50 ms: ~0.47 s at 0.1).
-#define TEMP_I_LIMIT_PCT            15.0f  // boiler PID anti-windup band: I is limited so P + I + D stays within
+#define TEMP_I_LIMIT_PCT            30.0f  // boiler PID anti-windup band: I is limited so P + I + D stays within
                                           // +/- this % of heater power (FF not counted; held at 0 if P + D alone is
-                                          // outside). E.g. P = +10 -> I from -30 to +10. Output still clamped 0-100 %.
+                                          // outside). E.g. P = +10 -> I from -40 to +20. Output still clamped 0-100 %.
 #define PRESS_I_LIMIT_PCT           50.0f  // pressure PID: same, % of pump power.
 #define HEATER_WINDOW_MS           1000UL  // time-proportioning window for the SSR
 #define SWITCH_DEBOUNCE_TICKS          2   // consecutive equal samples to accept a switch change

@@ -134,6 +134,16 @@
     </section>
 
     <section class="card">
+      <h2>Import / export</h2>
+      <p class="muted">Export downloads the saved values on this page as a JSON file. Import fills the form from such a file; tap Save to apply. Pressure profiles (each has its own Import / Export in its editor) and the theme aren't included.</p>
+      <div class="row2">
+        <button type="button" id="exportBtn">Export</button>
+        <button type="button" id="importBtn">Import</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </section>
+
+    <section class="card">
       <h2>Factory defaults</h2>
       <p class="muted">Restores every value on this page to its default. Takes effect immediately. Pressure profiles are kept.</p>
       <button id="resetBtn" class="danger">Reset to defaults</button>

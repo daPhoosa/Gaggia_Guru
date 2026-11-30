@@ -205,9 +205,9 @@ Each active line must be:
   for its steady heat loss, **Brew FF** in coffee mode and **Steam FF** in steam / hot water
   (0–100 %), and a pump power added while brewing of **FF % per bar** × the pressure target
   (0–20 %/bar). Anti-windup: the I term is limited so that P + I + D stays within
-  ±`TEMP_I_LIMIT_PCT` (boiler, 20 %) / ±`PRESS_I_LIMIT_PCT` (pressure, 50 %) in
-  machine_config.h; the feed-forward isn't counted. For example with a 20 % band, P = +10
-  lets I range from −30 to +10 and P = −10 from −10 to +30, so I can go negative after an
+  ±`TEMP_I_LIMIT_PCT` (boiler, 30 %) / ±`PRESS_I_LIMIT_PCT` (pressure, 50 %) in
+  machine_config.h; the feed-forward isn't counted. For example with a 30 % band, P = +10
+  lets I range from −40 to +20 and P = −10 from −20 to +40, so I can go negative after an
   overshoot. If P + D alone is outside the band (e.g. during warm-up) I is held at 0. The
   output is still clamped to 0–100 %.
 - **Lights:** the active mode's light comes on once the temperature is within ± the **Ready
@@ -224,6 +224,15 @@ Each active line must be:
   range while brewing. The dashboard shows the cause.
 - Firmware updates and reboots switch all loads off first.
 - Settings (temperatures, pressure, PID gains) are on the dashboard **Settings** page.
+  Settings → Import / export: **Export** downloads the saved settings as a JSON file
+  (`{"app":"Gaggia Guru","type":"settings","version":1,"settings":{"coffeeTempC":93,…}}`);
+  **Import** fills the form from such a file (unknown keys are ignored) and **Save** applies
+  it, with the usual range checks. Pressure profiles and the theme aren't included.
+  Each pressure profile's editor has its own Import / export card: **Export** downloads the
+  saved profile (`{"app":"Gaggia Guru","type":"profile","version":1,"profile":{"name":…,
+  "steps":[{"endBar","startBar","timeS","ramp","endAtBar","endAtTime"},…]}}`); **Import**
+  fills the editor (name and steps) from such a file into whichever profile is open, and
+  **Save** applies it.
 
 ## Adding your own features
 
