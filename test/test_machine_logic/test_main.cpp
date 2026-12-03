@@ -789,6 +789,12 @@ void test_mains_frequency() {
 // ---- brew temp offset ------------------------------------------------------------
 void test_brew_offset_in_coffee_mode() {
   Sim s;
+  // P only from the first tick: an I term built up under the default Ki would be
+  // kept after Ki is zeroed (up to TEMP_I_LIMIT_PCT) and offset the duty check below.
+  s.cfg.tempKp = 10;
+  s.cfg.tempKi = 0;
+  s.cfg.tempKd = 0;
+  s.cfg.tempFfBrewPct = 0;
   s.tempC = 100;  // thermocouple
   s.begin();
   s.step();
@@ -799,10 +805,6 @@ void test_brew_offset_in_coffee_mode() {
   TEST_ASSERT_EQUAL_FLOAT(100.0f - DEFAULT_BREW_TEMP_OFFSET_C, Machine::displayTempC(s.st()));
 
   // Shown temp at the target but thermocouple below target + offset: still heating.
-  s.cfg.tempKp = 10;
-  s.cfg.tempKi = 0;
-  s.cfg.tempKd = 0;
-  s.cfg.tempFfBrewPct = 0;  // P only
   s.cfg.coffeeTempC = 95;
   s.cfg.brewTempOffsetC = 10;
   s.tempC = 100;  // shows 90, PID target 105

@@ -21,11 +21,11 @@ void test_defaults_are_valid() {
 void test_default_values() {
   MachineSettings d = defaults();
   TEST_ASSERT_EQUAL_FLOAT(93.0f, d.coffeeTempC);
-  TEST_ASSERT_EQUAL_FLOAT(15.0f, d.brewTempOffsetC);
+  TEST_ASSERT_EQUAL_FLOAT(10.0f, d.brewTempOffsetC);
   TEST_ASSERT_EQUAL_FLOAT(4.0f, d.readyBandC);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, d.tempFfBrewPct);
   TEST_ASSERT_EQUAL_FLOAT(3.0f, d.tempFfSteamPct);
-  TEST_ASSERT_EQUAL_FLOAT(0.0f, d.pressFfPctPerBar);  // pump feed-forward off
+  TEST_ASSERT_EQUAL_FLOAT(12.0f, d.pressFfPctPerBar);
   TEST_ASSERT_EQUAL_FLOAT(0.0f, d.graphPressAlways);  // pressure line only while brewing
   TEST_ASSERT_EQUAL_FLOAT(DEFAULT_STEAM_TEMP_C, d.steamTempC);
   TEST_ASSERT_EQUAL_FLOAT(DEFAULT_BREW_PRESSURE_BAR, d.brewPressureBar);

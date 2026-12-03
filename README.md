@@ -179,7 +179,7 @@ Each active line must be:
   closing the page stops it at once). All safety faults stay active; the manual heater is
   held off above 150 °C (2 °C hysteresis) and the pump stops after 120 s until toggled off
   and on. Leaving the test with the Coffee switch on does not start a shot: it must be cycled.
-- **Brew Temp Offset** (default 15 °C, range -10 to 20 °C): how much hotter the boiler
+- **Brew Temp Offset** (default 10 °C, range -10 to 20 °C): how much hotter the boiler
   thermocouple reads than the water at the portafilter. The Coffee setting (default 93 °C) is
   the water temperature; in coffee mode the heater PID aims for Coffee + offset and the
   dashboard shows thermocouple − offset, so the reading compares directly with the target.
@@ -201,7 +201,7 @@ Each active line must be:
   its profile even if it is edited meanwhile; the pump feed-forward and the graph's target
   line follow the profile target. Defaults: one 6 bar step, no time limit. Stored in NVS
   separately from the settings, so Settings → Reset to defaults keeps them.
-- **Feed-forward** (Settings; defaults Brew FF 1 %, Steam FF 3 %, pump 0 = off): a heater power added to the boiler PID
+- **Feed-forward** (Settings; defaults Brew FF 1 %, Steam FF 3 %, pump 12 % per bar): a heater power added to the boiler PID
   for its steady heat loss, **Brew FF** in coffee mode and **Steam FF** in steam / hot water
   (0–100 %), and a pump power added while brewing of **FF % per bar** × the pressure target
   (0–20 %/bar). Anti-windup: the I term is limited so that P + I + D stays within

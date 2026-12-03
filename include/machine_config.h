@@ -17,26 +17,26 @@
 // target to make up for the cold water coming in. PID only: the shown target and
 // the ready light keep using the Coffee setting.
 #define BREW_TEMP_BIAS_C            1.0f
-#define DEFAULT_BREW_TEMP_OFFSET_C 15.0f
+#define DEFAULT_BREW_TEMP_OFFSET_C 10.0f
 #define DEFAULT_STEAM_TEMP_C      146.0f
 #define DEFAULT_BREW_PRESSURE_BAR   6.0f
 
 // Boiler temperature PID (output = heater duty 0-100 %). Tuned on the machine
-// (2026-11-30). D acts on the measurement (no kick on setpoint change).
+// (2026-11-30, Ki 2026-12-03). D acts on the measurement (no kick on setpoint change).
 #define DEFAULT_TEMP_KP           11.0f    // % per degC
-#define DEFAULT_TEMP_KI            0.5f    // % per degC*s
+#define DEFAULT_TEMP_KI            0.6f    // % per degC*s
 #define DEFAULT_TEMP_KD           70.0f    // % per degC/s
 
 // Brew pressure PID (output = pump power 0-100 %).
-#define DEFAULT_PRESS_KP          50.0f    // % per bar
-#define DEFAULT_PRESS_KI          25.0f    // % per bar*s
+#define DEFAULT_PRESS_KP          40.0f    // % per bar
+#define DEFAULT_PRESS_KI          40.0f    // % per bar*s
 #define DEFAULT_PRESS_KD           0.0f    // % per bar/s
 // Feed-forward, added to the PID output (0 = off). Heater: fixed duty for the
 // boiler's steady heat loss, one for coffee mode, one for steam / hot water.
 // Pump: % per bar of pressure target while brewing.
 #define DEFAULT_TEMP_FF_BREW_PCT   1.0f    // %
 #define DEFAULT_TEMP_FF_STEAM_PCT  3.0f    // %
-#define DEFAULT_PRESS_FF_PCT_PER_BAR 0.0f  // % per bar
+#define DEFAULT_PRESS_FF_PCT_PER_BAR 12.0f // % per bar
 
 // Dashboard graph time window (seconds of history shown).
 #define DEFAULT_GRAPH_WINDOW_S     60.0f
