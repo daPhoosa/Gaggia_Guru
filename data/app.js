@@ -90,7 +90,7 @@ const renderPage = {
       // CPU load is estimated from idle time (src/cpu_load.h); control tick is measured.
       ['CPU load (est.)', (s.cpuLoad || []).map((p, i) => `Core ${i}: ${p == null ? '–' : (+p).toFixed(0) + ' %'}`).join(' · ') || '–'],
       ['Control tick', s.ctrlTick ? `${fmtMs(s.ctrlTick.avgUs)} avg · ${fmtMs(s.ctrlTick.maxUs)} max` : '–'],
-      ['Control tick worst', s.ctrlTick ? `${fmtMs(s.ctrlTick.peakUs)} of ${s.ctrlTick.periodMs} ms` : '–'],
+      ['Control tick worst', s.ctrlTick ? `${fmtMs(s.ctrlTick.peakUs)} of ${s.ctrlTick.periodMs} ms at ${fmtUptime(s.ctrlTick.peakAtS)}` : '–'],
     ]);
   },
   wifi(s) {

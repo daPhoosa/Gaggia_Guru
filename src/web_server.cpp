@@ -143,6 +143,7 @@ String statusJson() {
   ctl["avgUs"] = ts.avgUs;
   ctl["maxUs"] = ts.maxUs;
   ctl["peakUs"] = ts.peakUs;
+  ctl["peakAtS"] = ts.peakAtS;  // uptime (s) of the worst tick
   ctl["periodMs"] = CONTROL_PERIOD_MS;
   String out;
   serializeJson(doc, out);

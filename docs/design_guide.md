@@ -279,7 +279,9 @@ The plain `/update` fallback page in `web_server.cpp` is deliberately unstyled (
   through `form="setForm"`, so Enter in a field still saves. There is no Save at the bottom.
 - **Device status performance rows:** "CPU load (est.)" (per core, from idle-time counting),
   "Control tick" (average and worst execution time over the last second) and "Control tick
-  worst" (since boot, against the 50 ms period). Plain key/value rows in the text color,
+  worst" (since 10 s after boot, against the 50 ms period, with the uptime it happened at in
+  the same `hh:mm:ss` format as the Uptime row, e.g. "12.4 ms of 50 ms at 01:02:03"; reset
+  once at 10 s so boot stalls don't count). Plain key/value rows in the text color,
   no status colors: they are diagnostics, not machine states.
 - **Output test page** (`test.html`, admin only, linked from the IO Status footer): one
   "Test mode" card with the single primary action (Start test; Stop test is a secondary
@@ -314,6 +316,7 @@ Add any new symbol the UI needs to `--unicodes`, or it falls back to the system 
 
 | Date | Change |
 | --- | --- |
+| 2026-12-02 | Device status: "Control tick worst" now counts from 10 s after boot (reset once then), so Wi-Fi / flash stalls during startup no longer dominate it, and shows the uptime of that worst tick ("… of 50 ms at 01:02:03"). Label and layout unchanged. No new tokens. |
 | 2026-11-30 | Factory defaults changed to the tuned values: graph °C axis 60–150 °C (the 155 °C trip is no longer in view by default), "Always Show Pressure in Graph" off. No layout or token changes. |
 | 2026-11-29 | Pressure profile editor: "Import / export" card between Save and the Default card, same layout as the Settings one (muted note, Export / Import secondary buttons in `.row2`). Import only fills the editor; Save stays the one primary action. No new tokens. |
 | 2026-11-29 | Settings: "Import / export" card above Factory defaults, with a muted note and Export / Import as two secondary buttons side by side (`.row2`). Import only fills the form; Save stays the one primary action. No new tokens. |

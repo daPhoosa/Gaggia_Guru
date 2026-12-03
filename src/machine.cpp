@@ -102,21 +102,32 @@ void controlTask(void *) {
   esp_task_wdt_add(nullptr);
   TickType_t last = xTaskGetTickCount();
   constexpr uint32_t kStatsTicks = 1000 / CONTROL_PERIOD_MS;  // publish timing once a second
+  // Boot (Wi-Fi start, NVS / flash writes) can stall a tick for hundreds of ms; drop
+  // that from the worst-ever figure once, so it shows steady-state behaviour.
+  constexpr uint32_t kPeakSettleMs = 10000;
+  bool peakSettled = false;
   uint64_t sumUs = 0;
-  uint32_t maxUs = 0, peakUs = 0, n = 0;
+  uint32_t maxUs = 0, peakUs = 0, peakAtS = 0, n = 0;
   for (;;) {
     vTaskDelayUntil(&last, pdMS_TO_TICKS(CONTROL_PERIOD_MS));
     esp_task_wdt_reset();
+    if (!peakSettled && millis() >= kPeakSettleMs) {
+      peakSettled = true;
+      peakUs = 0;
+    }
     const int64_t t0 = esp_timer_get_time();
     tick();
     // Wall time, so it includes any time the task was preempted mid-tick.
     const uint32_t us = static_cast<uint32_t>(esp_timer_get_time() - t0);
     sumUs += us;
     if (us > maxUs) maxUs = us;
-    if (us > peakUs) peakUs = us;
+    if (us > peakUs) {
+      peakUs = us;
+      peakAtS = static_cast<uint32_t>(t0 / 1000000);
+    }
     if (++n >= kStatsTicks) {
       portENTER_CRITICAL(&statusLock);
-      tickStats = {static_cast<uint32_t>(sumUs / n), maxUs, peakUs};
+      tickStats = {static_cast<uint32_t>(sumUs / n), maxUs, peakUs, peakAtS};
       portEXIT_CRITICAL(&statusLock);
       sumUs = 0;
       maxUs = n = 0;

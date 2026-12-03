@@ -48,9 +48,11 @@ bool testUpdate(uint32_t session, const TestCommand &cmd, String &error);
 void testStop();
 
 // Control tick execution time (wall clock, µs): average and worst over the last
-// second, and worst since boot. The tick period is CONTROL_PERIOD_MS.
+// second, and worst since 10 s after boot (reset once then, so boot stalls don't count)
+// with the uptime it happened at. The tick period is CONTROL_PERIOD_MS.
 struct TickStats {
   uint32_t avgUs, maxUs, peakUs;
+  uint32_t peakAtS;  // uptime (s) of the worst tick
 };
 TickStats tickStats();
 String json();  // status as JSON (for /api/machine and the WebSocket)
