@@ -60,7 +60,14 @@ void setPower(uint8_t percent) {
 
 uint8_t power() { return targetPower; }
 
-uint32_t msSinceZeroCross() { return (micros() - lastZcUs) / 1000; }
+uint32_t msSinceZeroCross() {
+  // Read the ISR timestamp BEFORE micros(): if the ISR fired between the two reads
+  // the other way round, the edge would look newer than "now" and the unsigned
+  // difference would wrap (~4.3e6 ms -> false Z-C fault). In this order the stored
+  // time is always <= now, so the difference can't wrap.
+  const uint32_t last = lastZcUs;
+  return (micros() - last) / 1000;
+}
 
 uint32_t zeroCrossCount() { return zcCount; }
 

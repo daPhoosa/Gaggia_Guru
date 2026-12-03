@@ -632,8 +632,12 @@ void test_no_zero_cross_while_pumping() {
   s.zeroCross = false;  // dimmer unpowered
   s.run(2000);
   ASSERT_STATE(State::Idle, s);  // not checked while the pump is off
+  s.run(ZC_TIMEOUT_MS);          // Z-C age now well past the timeout
   s.setCoffee(true);
-  s.run(ZC_TIMEOUT_MS + 2 * CONTROL_PERIOD_MS);
+  // Window starts fresh at pump start: no instant trip from the stale idle age.
+  s.run(ZC_TIMEOUT_MS - 2 * CONTROL_PERIOD_MS * (SWITCH_DEBOUNCE_TICKS + 1));
+  ASSERT_STATE(State::Brewing, s);
+  s.run(4 * CONTROL_PERIOD_MS * (SWITCH_DEBOUNCE_TICKS + 1));
   assertFaultContains(s, "zero-cross");
   assertAllLoadsOff(s);
 }

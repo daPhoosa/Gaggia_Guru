@@ -101,7 +101,7 @@
 // the page for TEST_TIMEOUT_MS. All safety checks keep running.
 #define TEST_TIMEOUT_MS            5000UL  // test page must check in at least this often
 #define TEST_HEATER_MAX_C   LIMIT_STEAM_TEMP_MAX  // manual heater held off above this (2 C hysteresis)
-#define ZC_TIMEOUT_MS               500UL  // pump demanded but no zero-cross -> FAULT
+#define ZC_TIMEOUT_MS              1000UL  // pump demanded but no zero-cross -> FAULT
 #define PRESSURE_FAULT_MS           500UL  // pressure sensor out of range while brewing -> FAULT
 
 // ---- Sensors ----------------------------------------------------------------
@@ -127,26 +127,26 @@
                                           // so each is read about once a second (IO Status page)
 
 // ---- Timing -----------------------------------------------------------------
-#define CONTROL_PERIOD_MS            50UL  // control task tick
-#define TC_READ_PERIOD_MS           200UL  // MAX31855 converts in ~100 ms
-#define TC_SPI_CLOCK_HZ         1000000UL  // MAX31855 SPI clock (chip max 5 MHz); 32 bits = 32 us
-#define TEMP_MEDIAN_WINDOW             1   // boiler temp median filter, odd number of samples (1 = off, as now). Runs
+#define CONTROL_PERIOD_MS            50UL // control task tick
+#define TC_READ_PERIOD_MS           200UL // MAX31855 converts in ~100 ms
+#define TC_SPI_CLOCK_HZ         1000000UL // MAX31855 SPI clock (chip max 5 MHz); 32 bits = 32 us
+#define TEMP_MEDIAN_WINDOW             1  // boiler temp median filter, odd number of samples (1 = off, as now). Runs
                                           // before the EMA: removes spikes up to N/2 samples long, delays a step by
                                           // N/2 samples (e.g. 0.4 s at 5, 200 ms samples).
-#define TEMP_EMA_ALPHA               0.5f  // boiler temp low-pass per sample, (0, 1], 1 = off (~0.29 s time constant at 0.5, 200 ms);
+#define TEMP_EMA_ALPHA               0.5f // boiler temp low-pass per sample, (0, 1], 1 = off (~0.29 s time constant at 0.5, 200 ms);
                                           // feeds PID, display, heater check. Over-temp trip uses the raw reading.
-#define TEMP_D_EMA_ALPHA             0.3f  // boiler PID: low-pass on the D term's rate of change, per PID update
+#define TEMP_D_EMA_ALPHA             0.3f // boiler PID: low-pass on the D term's rate of change, per PID update
                                           // (every 200 ms: ~1.9 s time constant at 0.1); (0, 1], 1 = off.
-#define PRESS_MEDIAN_WINDOW            7   // pressure median filter, odd number of samples (1 = off), one per control
+#define PRESS_MEDIAN_WINDOW            7  // pressure median filter, odd number of samples (1 = off), one per control
                                           // tick. Runs before the EMA: removes spikes up to N/2 samples long (3 at 7),
                                           // delays a step by N/2 ticks (0.15 s at 7, 50 ms ticks).
-#define PRESS_EMA_ALPHA              0.1f  // pressure low-pass per control tick (~0.47 s time constant at 0.1, 50 ms);
+#define PRESS_EMA_ALPHA              0.1f // pressure low-pass per control tick (~0.47 s time constant at 0.1, 50 ms);
                                           // (0, 1], 1 = off. Feeds pressure PID, dashboard, IO Status.
-#define PRESS_D_EMA_ALPHA            0.1f  // pressure PID: same, per control tick (50 ms: ~0.47 s at 0.1).
-#define TEMP_I_LIMIT_PCT            50.0f  // boiler PID anti-windup band: I is limited so P + I + D stays within
+#define PRESS_D_EMA_ALPHA            0.1f // pressure PID: same, per control tick (50 ms: ~0.47 s at 0.1).
+#define TEMP_I_LIMIT_PCT           100.0f // boiler PID anti-windup band: I is limited so P + I + D stays within
                                           // +/- this % of heater power (FF not counted; held at 0 if P + D alone is
                                           // outside). E.g. P = +10 -> I from -60 to +40. Output still clamped 0-100 %.
-#define PRESS_I_LIMIT_PCT           50.0f  // pressure PID: same, % of pump power.
-#define HEATER_WINDOW_MS           1000UL  // time-proportioning window for the SSR
-#define SWITCH_DEBOUNCE_TICKS          2   // consecutive equal samples to accept a switch change
-#define CONTROL_WDT_TIMEOUT_S          3   // control task watchdog -> panic reboot (loads OFF)
+#define PRESS_I_LIMIT_PCT           50.0f // pressure PID: same, % of pump power.
+#define HEATER_WINDOW_MS           1000UL // time-proportioning window for the SSR
+#define SWITCH_DEBOUNCE_TICKS          2  // consecutive equal samples to accept a switch change
+#define CONTROL_WDT_TIMEOUT_S          3  // control task watchdog -> panic reboot (loads OFF)

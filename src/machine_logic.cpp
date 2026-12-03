@@ -243,7 +243,8 @@ Outputs Logic::tick(const Inputs &in, const MachineSettings &cfg) {
                                    : "Boiler over-temperature (%.1f C)",
                st_.tempRawC);
     }
-    if (pumpRunning_ && in.msSinceZeroCross > ZC_TIMEOUT_MS) {
+    // Window restarts at each pump start, so a stale Z-C age from idle doesn't trip instantly.
+    if (pumpRunning_ && in.msSinceZeroCross > ZC_TIMEOUT_MS && now - pumpStartMs_ > ZC_TIMEOUT_MS) {
       setFault("No zero-cross signal from the pump dimmer (check Z-C wiring / dimmer power)");
     }
     if (st_.state == State::Brewing && pressBad_ && now - pressBadSinceMs_ >= PRESSURE_FAULT_MS) {
