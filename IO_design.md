@@ -140,8 +140,8 @@ current for an SSR to switch them reliably. All four use the same on-board drive
 - **Direct drive** (heater and valve SSRs only) is acceptable only if the SSR datasheet
   guarantees turn-on at ≤ 3.0 V and draws ≤ 12 mA. Measure the input current first. The lamp
   relays always need the MOSFET driver.
-- **Heater SSR:** a zero-cross DC-input SSR rated **40 A** (the heater draws about 9–12 A
-  at 120 V), on a heatsink. The firmware switches it in time-proportioned 1 s windows.
+- **Heater SSR:** **TE Connectivity SSRMP-240D25**, a zero-cross DC-input SSR rated 25 A at up to
+  240 VAC (the heater draws about 9–12 A at 120 V), on a heatsink. The firmware switches it in time-proportioned 1 s windows.
 - **Valve SSR:** a zero-cross DC-input SSR. A small rating is fine, but check the SSR's
   minimum load current: the solenoid draws little, and an SSR's off-state leakage can keep a
   small load humming. Add a bleeder resistor or snubber across the load if so.

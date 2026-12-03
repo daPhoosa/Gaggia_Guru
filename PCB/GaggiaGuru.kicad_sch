@@ -4309,7 +4309,7 @@
 		)
 		(uuid "47ccb825-2443-5133-b3db-a8b41e1c900e")
 	)
-	(text "Boiler heater, GPIO26 (SSR: zero-cross DC-in, 40 A, heatsink)"
+	(text "Boiler heater, GPIO26 (SSR: TE SSRMP-240D25, zero-cross DC-in, 25 A, heatsink)"
 		(exclude_from_sim no)
 		(at 231.14 27.94 0)
 		(effects
